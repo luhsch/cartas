@@ -1,0 +1,25 @@
+{
+ "name": "Cartas da Luh \u00b7 MLP",
+ "short_name": "Cartas da Luh",
+ "description": "Cartas avulsas My Little Pony Kayou",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FFFADC",
+ "theme_color": "#F6BBD2",
+ "lang": "pt-BR",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "any",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.png",
+   "sizes": "any",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
