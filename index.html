@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cartas Repetidas · MLP Kayou</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦄</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+CONFIGURAÇÃO (leia uma vez):
+1. console.firebase.google.com → criar projeto → Build > Firestore Database (modo produção) e Build > Authentication > E-mail/senha.
+2. Em Authentication crie o seu usuário admin (e-mail + senha). Coloque o MESMO e-mail em CFG.admEmail abaixo.
+3. Configurações do projeto > Seus apps > Web: copie o firebaseConfig para CFG.firebase.
+4. Firestore > Regras, cole (trocando SEU_EMAIL):
+rules_version='2';service cloud.firestore{match /databases/{d}/documents{
+ function adm(){return request.auth!=null&&request.auth.token.email=='SEU_EMAIL';}
+ match /cartas/{c}{allow read:if true;allow write:if adm();}
+ match /reservas/{r}{allow read:if true;allow create:if request.resource.data.keys().hasOnly(['itens','criado']);allow delete:if adm();}
+ match /pedidos/{p}{allow get:if true;allow list,update,delete:if adm();allow create:if request.resource.data.nome is string&&request.resource.data.nome.size()<80;}}}
+5. Suba index.html no GitHub Pages. Sem firebase.apiKey o site roda em MODO DEMO (dados só no seu navegador, senha admin: admin).
+Imagens: opcional pasta img/CODIGO.png no repositório, ou envie pelo próprio site logado como admin (botão ✎ na carta).
+-->
+<style>
+:root{--bg:#faf8ff;--card:#fff;--ink:#1f1b2e;--mut:#7b7590;--line:#ece8f6;--pri:#7c3aed;--pri2:#ec4899;--ok:#10b981;--bad:#ef4444;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+button{font:inherit;cursor:pointer;border:0}input{font:inherit;font-size:16px}
+.wrap{max-width:980px;margin:auto;padding:0 16px}
+header{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;padding:26px 0 54px}
+header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{margin:6px 0 0;opacity:.9;font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:14px}.tab{background:rgba(255,255,255,.18);color:#fff;padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px}.tab.on{background:#fff;color:var(--pri)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 24px rgba(124,58,237,.08)}
+.tools{margin-top:-34px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);outline:0}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--mut)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}.chip small{opacity:.7;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}@media(min-width:860px){.grid{grid-template-columns:repeat(4,1fr)}}
+.c{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;position:relative;transition:.15s}
+.c.out{filter:grayscale(1);opacity:.55}
+.im{aspect-ratio:5/7;background:linear-gradient(160deg,#f1e9ff,#ffe4f1);position:relative;display:flex;align-items:center;justify-content:center;color:#b9a6e6;font-weight:800;font-size:12px;text-align:center;padding:8px}
+.im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rar{position:absolute;top:8px;left:8px;z-index:2;background:#fff;color:var(--pri);font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ed{position:absolute;top:8px;right:8px;z-index:2;background:#fff;border-radius:99px;width:28px;height:28px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.cb{padding:10px;display:flex;flex-direction:column;gap:3px;flex:1}
+.code{font-size:11px;font-weight:700;color:var(--mut);font-family:ui-monospace,monospace}.nm{font-size:13px;font-weight:700;line-height:1.25}
+.pr{font-size:17px;font-weight:800;color:var(--pri)}.st{font-size:11px;color:var(--mut)}.st.low{color:#d97706;font-weight:700}
+.add{margin-top:6px;width:100%;padding:9px;border-radius:12px;background:var(--pri);color:#fff;font-weight:700;font-size:13px}
+.add:disabled{background:#e5e1ee;color:#a49fb5}
+.step{display:flex;align-items:center;justify-content:space-between;margin-top:6px;background:var(--bg);border-radius:12px;padding:3px}
+.step button{width:34px;height:34px;border-radius:10px;background:#fff;font-size:18px;font-weight:800;color:var(--pri);box-shadow:0 1px 4px rgba(0,0,0,.08)}.step b{font-size:15px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:20}
+.bar button{max-width:560px;margin:auto;display:flex;width:100%;justify-content:space-between;align-items:center;padding:15px 20px;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;font-weight:800;font-size:15px;box-shadow:0 10px 30px rgba(124,58,237,.4)}
+.ov{position:fixed;inset:0;background:rgba(31,27,46,.5);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.ov{align-items:center}.sh{border-radius:24px}}
+.sh h2{margin:0 0 12px;font-size:19px;font-weight:800}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.row .g{flex:1;min-width:0}.row small{color:var(--mut);display:block}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--mut)}
+.f input{padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:500;outline:0}.f input:focus,.search:focus{border-color:var(--pri)}
+.sum{background:var(--bg);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px}.sum div{display:flex;justify-content:space-between;padding:3px 0}.sum .t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;color:var(--pri)}
+.btn{width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:15px;background:var(--pri);color:#fff}.btn.wa{background:#22c55e}.btn.g{background:var(--bg);color:var(--ink)}.btn:disabled{background:#e5e1ee;color:#a49fb5}
+.hint{font-size:12px;color:var(--mut);margin:6px 0}.hint.err{color:var(--bad)}
+.o{padding:14px;margin-top:12px}.oh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.oh b{font-size:15px}
+.tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:#fef3c7;color:#b45309}.tag.p{background:#d1fae5;color:#047857}
+.x{background:#fee2e2;color:var(--bad);width:32px;height:32px;border-radius:10px;font-weight:800}.ok{background:#d1fae5;color:#047857;padding:0 12px;height:32px;border-radius:10px;font-weight:800;font-size:12px}
+.ol{font-size:13px;color:#4b4560;margin:8px 0;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:50;max-width:90vw}
+.demo{background:#fff7ed;color:#9a3412;font-size:12px;padding:8px 12px;border-radius:10px;margin-top:12px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:30px 0}footer a{color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:40px 0;grid-column:1/-1}
+</style></head><body>
+<header><div class="wrap"><h1>🦄 Cartas Repetidas</h1><p>My Little Pony · Kayou (edição chinesa) · cartas avulsas, enviadas por Carta Registrada</p>
+<div class="tabs" id="tabs"></div></div></header>
+<main class="wrap" id="app"></main>
+<footer>Estoque único · valores em R$ · <a href="#" id="adm">admin</a></footer>
+<div class="bar" id="bar"></div><div id="modal"></div>
+<script type="module">
+const CFG={
+ whats:'5547996934403', admEmail:'SEU_EMAIL@gmail.com', embalagemG:10,
+ firebase:{apiKey:'',authDomain:'',projectId:'',appId:''},
+ // Preço mínimo da tabela (edite à vontade ou altere carta a carta pelo ✎ no modo admin)
+ preco:{R:1,SR:1.35,N:1.5,SPR:2.5,HR:3,TR:3.7,FR:3.7,PTR:3.75,TGR:5,SSR:5,MTR:6.5,UR:10,LSR:15,USR:25,SGR:35,CR:35,ZR:80},
+ // Peso por raridade em gramas (SR/SSR/UR/TR ainda sem peso informado: usando 'd')
+ peso:{R:2,HR:3,LSR:9,SGR:9,d:2},
+ // Carta Registrada (pessoa física, vigência 12/04/2026): [até X gramas, R$]. Acima da última faixa o frete fica "a combinar".
+ frete:[[20,10.75],[50,11.5],[100,12.5],[150,13.25],[200,14.4],[250,15.55]],
+ ordem:['R','SR','SSR','UR','LSR','SGR','HR','TR']
+};
+const CARDS=[["YH-F01-009","R","Rainbow Dash",2],["YH-F01-010","R","Rarity",3],["YH-F01-011","R","Fluttershy",2],["YH-F01-012","R","Applejack",1],["YH-F01-013","R","Apple Bloom",1],["YH-F01-014","R","Sweetie Belle",2],["YH-F01-015","R","Scootaloo",2],["YH-F01-017","R","Big Macintosh",1],["YH-F01-018","R","Starlight Glimmer",1],["YH-F01-019","R","Trixie",1],["YH-F01-021","R","Snips",1],["YH-F01-022","R","Snails",1],["YH-F01-023","R","Spitfire",1],["YH-F01-025","R","Bulk Biceps",2],["YH-F01-026","R","Mr. Carrot Cake",1],["YH-F01-027","R","Mrs. Cup Cake",1],["YH-F01-028","R","Pound Cake",1],["YH-F01-029","R","Pumpkin Cake",2],["YH-F01-030","R","Cheerilee",1],["YH-F01-031","R","Diamond Tiara",1],["YH-T01-001","R","Twist",1],["YH-T01-002","R","Pip Squeak",2],["YH-T01-003","R","Featherweight",2],["YH-T01-004","R","Babs Seed",1],["YH-T01-005","R","Maud Pie",1],["YH-T01-006","R","Cheese Sandwich",2],["YH-T01-007","R","Hoity Toity",1],["YH-T01-008","R","Photo Finish",1],["YH-T02-001","R","Princess Twilight Sparkle",1],["YH-T02-002","R","Pinkie Pie",2],["YH-T02-003","R","Rainbow Dash",1],["YH-T02-004","R","Rarity",1],["YH-T02-005","R","Fluttershy",2],["YH-T02-006","R","Applejack",2],["YH-T02-007","R","Braeburn",1],["YH-T02-008","R","Mayor Mare",2],["YH-T02-015","SR","Ember",1],["YH-T05-001","R","Princess Twilight Sparkle",1],["YH-T05-002","R","Pinkie Pie",1],["YH-T05-003","R","Rainbow Dash",1],["YH-T05-004","R","Rarity",1],["YH-T05-005","R","Fluttershy",1],["YH-T05-006","R","Applejack",1],["YH-T05-007","R","Hayseed Turnip Truck",1],["YH-T05-008","R","Auntie Applesauce",2],["YH-T05-009","R","Apple Strudel",2],["YH-T05-010","R","Igneous Rock Pie",1],["YH-T05-011","R","Cloudy Quartz",1],["YH-T05-012","R","Limestone Pie",2],["YH-T05-013","R","Marble Pie",1],["YH-T05-014","R","Hondo Flanks",2],["YH-T05-015","R","Cookie Crumbles",1],["YH-T05-016","R","Filthy Rich",2],["YH-T05-017","R","Spoiled Rich",1],["YH-T05-018","R","Cranky",1],["YH-T05-019","R","Matilda",1],["YH-T05-020","R","Smooze",1],["YH-T05-029","SR","Breeze",1],["YH-T05-031","SR","Sunny Daze",1],["YH-T05-035","SR","Flim",1],["YH-T05-039","SR","Saffron Marsala",1],["YH-T05-051","SSR","Shining Armor - The Crystal Empire",1],["YH-TR-019","TR","Rarity",1],["YH-TR-021","TR","Applejack",1],["YH-TR-022","TR","Twilight Sparkle",1],["YH-TR-023","TR","Pinkie Pie",1],["YH-TR-025","TR","Rarity",1],["HY07-R-003L1","R","Rainbow Dash",1],["HY07-R-004L1","R","Rarity",1],["HY07-R-005L1","R","Fluttershy",2],["HY07-R-006L1","R","Applejack",1],["HY07-R-007L1","R","Spike",1],["HY07-R-008L1","R","Cheese Sandwich",1],["HY07-R-009L1","R","Cheerilee",1],["HY07-R-010L1","R","Babs Seed",2],["HY07-R-013L1","R","Starlight Glimmer",1],["HY07-R-014L1","R","Trixie",1],["HY07-R-018L1","R","Lily Valley",1],["HY07-R-020L1","R","Junebug",1],["HY07-R-021L1","R","Ms. Harshwhinny",2],["HY07-R-022L1","R","Peachbottom",1],["HY07-R-023L1","R","Suri Polomare",3],["HY07-R-024L1","R","Zipporwhill",2],["HY07-R-025L1","R","Dr. Caballeron",2],["HY07-R-026L1","R","Stygian",1],["HY07-R-027L1","R","Zecora",1],["HY07-R-028L1","R","Discord",1],["HY07-R-030L1","R","Fruit Bat",3],["HY07-SR-002L2","SR","Pinkie Pie",1],["HY07-SR-004L2","SR","Rarity",1],["HY07-SR-007L2","SR","Twilight Sparkle",1],["HY07-SR-012L2","SR","Applejack",1],["HY07-SR-014L2","SR","Starlight Glimmer - foal",1],["HY07-SR-016L2","SR","Maud Pie - foal",1],["HY07-HR-004L3","HR","Talking in your sleep",1],["HY07-HR-018L3","HR","Able to breathe",1],["HY07-LSR-014L4","LSR","Trixie",1],["HY13-R-010","R","Limestone Pie",1],["HY13-R-012","R","Igneous Rock Pie",1],["HY13-R-018","R","Sweetie Belle",1],["HY13-R-021","R","Zephyr Breeze",1],["HY13-R-028","R","Ms. Harshwhinny",1],["HY13-SR-008","SR","Princess Luna",1],["HY13-SR-018","SR","Rainbow Dash",1],["HY13-HR-002","HR","Pinkie Pie",1],["HY13-HR-011","HR","Sweetie Belle",1],["HY13-HR-024","HR","Pinkie Pie",1]];
+const $=s=>document.querySelector(s),R$=n=>'R$ '+n.toFixed(2).replace('.',',');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},SV=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const S={over:{},res:{},cart:LS('cart'),f:'ALL',q:'',admin:false,tab:'loja',orders:[],ld:true};
+const by={};CARDS.forEach(([code,rar,nome,qty])=>by[code]={code,rar,nome,qty});
+const price=c=>S.over[c.code]?.p??CFG.preco[c.rar]??0, peso=c=>CFG.peso[c.rar]??CFG.peso.d;
+const avail=c=>Math.max(0,c.qty-(S.res[c.code]||0));
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2800)};
+const ago=t=>{const m=(Date.now()-t)/6e4;return m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
+
+/* ---------- backend: Firebase ou modo demo ---------- */
+async function initDB(){
+ if(CFG.firebase.apiKey){
+  const b='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{initializeApp},F,A]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-firestore.js'),import(b+'firebase-auth.js')]);
+  const app=initializeApp(CFG.firebase),fs=F.getFirestore(app),au=A.getAuth(app),col=n=>F.collection(fs,n);
+  return{
+   async load(){const[a,r]=await Promise.all([F.getDocs(col('cartas')),F.getDocs(col('reservas'))]);const over={},res={};
+    a.forEach(d=>over[d.id]=d.data());r.forEach(d=>{const it=d.data().itens||{};for(const k in it)res[k]=(res[k]||0)+it[k]});return{over,res}},
+   async save(o){const ref=F.doc(col('pedidos')),b=F.writeBatch(fs),t=Date.now();b.set(ref,{...o,criado:t});b.set(F.doc(fs,'reservas',ref.id),{itens:o.itens,criado:t});await b.commit();return ref.id},
+   async get(id){const d=await F.getDoc(F.doc(fs,'pedidos',id));return d.exists()?{id,...d.data()}:null},
+   async list(){const s=await F.getDocs(F.query(col('pedidos'),F.orderBy('criado','desc')));return s.docs.map(d=>({id:d.id,...d.data()}))},
+   async del(id){const b=F.writeBatch(fs);b.delete(F.doc(fs,'pedidos',id));b.delete(F.doc(fs,'reservas',id));await b.commit()},
+   async paid(id,v){await F.updateDoc(F.doc(fs,'pedidos',id),{pago:v})},
+   async setOver(code,d){await F.setDoc(F.doc(fs,'cartas',code),d,{merge:true})},
+   login:(e,p)=>A.signInWithEmailAndPassword(au,e,p),logout:()=>A.signOut(au),
+   onAuth:cb=>A.onAuthStateChanged(au,u=>{const ok=!!u&&u.email.toLowerCase()===CFG.admEmail.toLowerCase();if(u&&!ok)toast('Login feito, mas este e-mail não é o admin. Ajuste CFG.admEmail no código.');cb(ok)})};
+ }
+ // modo demo (localStorage): só para testar o layout
+ const P=()=>LS('m_ped'),saveP=p=>SV('m_ped',p);let cb=()=>{};
+ return{demo:true,
+  async load(){const res={};Object.values(P()).forEach(o=>{for(const k in o.itens)res[k]=(res[k]||0)+o.itens[k]});return{over:LS('m_over'),res}},
+  async save(o){const p=P(),id=Math.random().toString(36).slice(2,8).toUpperCase();p[id]={...o,criado:Date.now()};saveP(p);return id},
+  async get(id){const o=P()[id];return o?{id,...o}:null},
+  async list(){return Object.entries(P()).map(([id,o])=>({id,...o})).sort((a,b)=>b.criado-a.criado)},
+  async del(id){const p=P();delete p[id];saveP(p)},
+  async paid(id,v){const p=P();p[id].pago=v;saveP(p)},
+  async setOver(c,d){const o=LS('m_over');o[c]={...o[c],...d};SV('m_over',o)},
+  async login(e,p){if(p!=='admin')throw 0;sessionStorage.adm=1;cb(true)},async logout(){delete sessionStorage.adm;cb(false)},
+  onAuth(f){cb=f;f(!!sessionStorage.adm)}};
+}
+let DB;
+
+/* ---------- carrinho / frete ---------- */
+const save=()=>SV('cart',S.cart);
+const items=()=>Object.entries(S.cart).map(([k,q])=>({c:by[k],q})).filter(x=>x.c&&x.q>0);
+const sub=()=>items().reduce((s,x)=>s+price(x.c)*x.q,0),n=()=>items().reduce((s,x)=>s+x.q,0);
+const gramas=()=>items().reduce((s,x)=>s+peso(x.c)*x.q,0)+(n()?CFG.embalagemG:0);
+const freteDe=g=>{const t=CFG.frete.find(([m])=>g<=m);return t?t[1]:null};
+function setQ(code,d){const c=by[code],q=Math.max(0,Math.min(avail(c),(S.cart[code]||0)+d));q?S.cart[code]=q:delete S.cart[code];save();render();if($('#modal').innerHTML)openCart()}
+
+/* ---------- loja ---------- */
+function render(){
+ $('#tabs').innerHTML=`<button class="tab ${S.tab=='loja'?'on':''}" onclick="go('loja')">Loja</button>`+(S.admin?`<button class="tab ${S.tab=='enc'?'on':''}" onclick="go('enc')">Encomendas${S.orders.length?' ('+S.orders.length+')':''}</button><button class="tab" onclick="DB.logout()">Sair</button>`:'');
+ $('#adm').style.display=S.admin?'none':'';
+ if(S.tab=='enc'&&S.admin)return renderEnc();
+ const rars=[...new Set(CARDS.map(c=>c[1]))].sort((a,b)=>{const i=x=>CFG.ordem.includes(x)?CFG.ordem.indexOf(x):99;return i(a)-i(b)||a.localeCompare(b)});
+ const q=S.q.trim().toLowerCase();
+ const list=CARDS.map(c=>by[c[0]]).filter(c=>(S.f=='ALL'||c.rar==S.f)&&(!q||(c.code+' '+c.nome).toLowerCase().includes(q)));
+ const cnt=r=>CARDS.filter(c=>(r=='ALL'||c[1]==r)&&avail(by[c[0]])>0).length;
+ $('#app').innerHTML=`<div class="panel tools"><input class="search" id="q" placeholder="Buscar por código ou personagem…" value="${esc(S.q)}">
+ ${S.admin?'<label class="chip" style="cursor:pointer;text-align:center">📷 Enviar várias imagens (nome do arquivo = código da carta)<input type="file" id="bk" multiple accept="image/*" hidden></label>':''}
+ <div class="chips">${['ALL',...rars].map(r=>`<button class="chip ${S.f==r?'on':''}" onclick="S.f='${r}';render()">${r=='ALL'?'Todas':r} <small>${cnt(r)}</small></button>`).join('')}</div></div>
+ ${DB?.demo?'<div class="demo">Modo demonstração: Firebase não configurado. Os dados ficam só neste navegador.</div>':''}
+ <div class="grid">${S.ld?'<div class="empty">Carregando…</div>':list.length?list.map(card).join(''):'<div class="empty">Nenhuma carta encontrada.</div>'}</div>`;
+ if($('#bk'))$('#bk').onchange=e=>{bulk([...e.target.files]);e.target.value=''};
+ const qi=$('#q');qi.oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const x=$('#q');x.focus();x.setSelectionRange(p,p)};
+ const t=n(),bar=$('#bar');bar.innerHTML=t?`<button onclick="openCart()"><span>🛒 ${t} carta${t>1?'s':''}</span><span>${R$(sub())} →</span></button>`:'';
+}
+function card(c){
+ const a=avail(c),inC=S.cart[c.code]||0,img=S.over[c.code]?.img||`img/${c.code}.png`;
+ const act=!a?'<button class="add" disabled>Esgotada</button>':inC?`<div class="step"><button onclick="setQ('${c.code}',-1)">−</button><b>${inC}</b><button onclick="setQ('${c.code}',1)" ${inC>=a?'disabled style="opacity:.4"':''}>+</button></div>`:`<button class="add" onclick="setQ('${c.code}',1)">Adicionar</button>`;
+ return`<div class="c ${a?'':'out'}"><div class="im"><span class="rar">${esc(c.rar)}</span>${S.admin?`<button class="ed" onclick="editCard('${c.code}')">✎</button>`:''}${esc(c.code)}<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()"></div>
+ <div class="cb"><span class="code">${esc(c.code)}</span><span class="nm">${esc(c.nome)}</span><span class="pr">${R$(price(c))}</span>
+ <span class="st ${a==1?'low':''}">${a?(a==1?'Última unidade':a+' disponíveis'):'Esgotada'}</span>${act}</div></div>`;
+}
+
+/* ---------- carrinho (2 etapas) ---------- */
+const mod=h=>{$('#modal').innerHTML=`<div class="ov" onclick="if(event.target==this)closeM()"><div class="sh">${h}</div></div>`};
+const closeM=()=>$('#modal').innerHTML='';
+function openCart(){
+ const it=items();if(!it.length)return closeM();
+ mod(`<h2>Seu carrinho</h2>${it.map(({c,q})=>`<div class="row"><div class="g"><b>${esc(c.nome)}</b><small>${esc(c.code)} · ${esc(c.rar)} · ${R$(price(c))}</small></div>
+ <div class="step" style="margin:0;gap:6px"><button onclick="setQ('${c.code}',-1)">−</button><b>${q}</b><button onclick="setQ('${c.code}',1)" ${q>=avail(c)?'disabled style="opacity:.4"':''}>+</button></div></div>`).join('')}
+ <div class="sum"><div class="t"><span>Subtotal</span><span>${R$(sub())}</span></div></div>
+ <button class="btn" onclick="openCheckout()">Continuar e calcular frete</button><button class="btn g" style="margin-top:8px" onclick="closeM()">Escolher mais cartas</button>`);
+}
+const D=LS('dados',{nome:'',zap:''});
+function openCheckout(){
+ mod(`<h2>Finalizar pedido</h2>
+ <label class="f">Seu nome *<input id="nm" value="${esc(D.nome)}" placeholder="Como devo te chamar?" oninput="D.nome=this.value;updCk()"></label>
+ <label class="f">WhatsApp (opcional)<input id="zp" inputmode="tel" value="${esc(D.zap)}" placeholder="(00) 90000-0000" oninput="D.zap=this.value;updCk()"></label>
+ <div id="ck"></div>`);
+ updCk();
+}
+function updCk(){
+ SV('dados',D);const el=$('#ck');if(!el)return;
+ const g=gramas(),f=freteDe(g),s=sub(),ok=D.nome.trim().length>1;
+ el.innerHTML=`<div class="sum"><div><span>Cartas (${n()})</span><span>${R$(s)}</span></div><div><span>Peso estimado</span><span>${g} g</span></div>
+ <div><span>Frete · Carta Registrada</span><span>${f==null?'a combinar':R$(f)}</span></div><div class="t"><span>Total</span><span>${R$(s+(f||0))}</span></div></div>
+ ${f==null?'<p class="hint err">Acima de 250 g o frete será combinado no WhatsApp.</p>':''}
+ <p class="hint">Envio por Carta Registrada, valor por peso. O pedido reserva as cartas; endereço e pagamento são combinados no WhatsApp.</p>
+ <button class="btn wa" id="go" ${ok?'':'disabled'} onclick="pedir()">Pedir encomenda pelo WhatsApp</button>
+ <button class="btn g" style="margin-top:8px" onclick="openCart()">← Voltar</button>`;
+}
+async function pedir(){
+ const b=$('#go');b.disabled=true;b.textContent='Reservando…';
+ try{
+  const{res}=await DB.load();S.res=res;let cut=[];
+  items().forEach(({c,q})=>{const a=avail(c);if(q>a){cut.push(c.code);a?S.cart[c.code]=a:delete S.cart[c.code]}});
+  if(cut.length){save();render();toast('Algumas cartas acabaram de ser reservadas por outra pessoa: '+cut.join(', '));return openCart()}
+  const g=gramas(),f=freteDe(g),s=sub(),it=items();
+  const o={nome:D.nome.trim(),zap:D.zap.trim(),peso:g,sub:s,frete:f,total:s+(f||0),pago:false,
+   linhas:it.map(({c,q})=>({c:c.code,n:c.nome,r:c.rar,q,p:price(c)})),itens:Object.fromEntries(it.map(({c,q})=>[c.code,q]))};
+  const id=await DB.save(o);S.cart={};save();await refresh();render();
+  const link=location.origin+location.pathname+'#pedido='+id;
+  const txt=`Olá! Fiz uma encomenda no site 🦄\n\nPedido: ${id}\nNome: ${o.nome}\n${o.linhas.map(l=>`• ${l.c} (${l.r}) x${l.q}`).join('\n')}\n\nCartas: ${R$(s)}\nFrete (Carta Registrada): ${f==null?'a combinar':R$(f)}\nTotal: ${R$(o.total)}\n\nMeu carrinho: ${link}`;
+  mod(`<h2>Pedido reservado ✓</h2><p class="hint">As cartas ficam reservadas para você. Agora é só enviar o pedido no WhatsApp para combinar o pagamento.</p>
+  <a href="https://wa.me/${CFG.whats}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button class="btn wa">Abrir WhatsApp</button></a>
+  <button class="btn g" style="margin-top:8px" onclick="closeM()">Fechar</button>`);
+  history.replaceState(0,'','#pedido='+id);
+ }catch(e){console.error(e);toast('Erro ao salvar o pedido. Tente de novo.');b.disabled=false;b.textContent='Pedir encomenda pelo WhatsApp'}
+}
+
+/* ---------- visualizar pedido (link do cliente) ---------- */
+async function showOrder(id){
+ const o=await DB.get(id).catch(()=>null);
+ if(!o)return mod(`<h2>Pedido não encontrado</h2><p class="hint">Ele pode ter sido cancelado.</p><button class="btn g" onclick="closeM();location.hash=''">Fechar</button>`);
+ mod(`<h2>Pedido ${esc(id)} <span class="tag ${o.pago?'p':''}">${o.pago?'Pago':'Aguardando pagamento'}</span></h2>${orderBody(o)}
+ <a href="https://wa.me/${CFG.whats}?text=${encodeURIComponent('Olá! Sobre o pedido '+id)}" target="_blank" rel="noopener"><button class="btn wa">Falar no WhatsApp</button></a>
+ <button class="btn g" style="margin-top:8px" onclick="closeM();history.replaceState(0,'',location.pathname)">Fechar</button>`);
+}
+const orderBody=o=>`<div class="ol"><b>${esc(o.nome)}</b>${o.zap?' · '+esc(o.zap):''}<br>${(o.linhas||[]).map(l=>`${esc(l.c)} · ${esc(l.n)} (${esc(l.r)}) ×${l.q} — ${R$(l.p*l.q)}`).join('<br>')}</div>
+ <div class="sum"><div><span>Cartas</span><span>${R$(o.sub)}</span></div><div><span>Frete (${o.peso} g)</span><span>${o.frete==null?'a combinar':R$(o.frete)}</span></div><div class="t"><span>Total</span><span>${R$(o.total)}</span></div></div>`;
+
+/* ---------- admin ---------- */
+function renderEnc(){
+ $('#bar').innerHTML='';
+ const pend=S.orders.filter(o=>!o.pago).reduce((s,o)=>s+o.total,0),pg=S.orders.filter(o=>o.pago).reduce((s,o)=>s+o.total,0);
+ $('#app').innerHTML=`<div class="panel tools"><b>${S.orders.length} encomendas</b><span class="hint" style="margin:0">Aguardando: ${R$(pend)} · Pagas: ${R$(pg)}</span></div>
+ ${S.orders.map(o=>`<div class="panel o"><div class="oh"><div><b>${esc(o.nome)}</b> <span class="tag ${o.pago?'p':''}">${o.pago?'Pago':'Aguardando · há '+ago(o.criado)}</span><div class="hint">#${esc(o.id)}${o.zap?' · '+esc(o.zap):''}</div></div>
+ <div style="display:flex;gap:6px">${o.pago?'':`<button class="ok" onclick="pago('${o.id}')">Pago ✓</button>`}<button class="x" title="Cancelar e liberar cartas" onclick="cancel('${o.id}')">✕</button></div></div>
+ <div class="ol">${(o.linhas||[]).map(l=>`${esc(l.c)} · ${esc(l.n)} ×${l.q}`).join('<br>')}</div><b>${R$(o.total)}</b> <span class="hint">(cartas ${R$(o.sub)} + frete ${o.frete==null?'a combinar':R$(o.frete)}, ${o.peso} g)</span>
+ ${o.zap?` <a class="hint" href="https://wa.me/55${o.zap.replace(/\D/g,'')}" target="_blank">chamar cliente</a>`:''}</div>`).join('')||'<div class="empty">Nenhuma encomenda ainda.</div>'}`;
+}
+async function pago(id){await DB.paid(id,true);await loadOrders();renderEnc()}
+async function cancel(id){if(!confirm('Cancelar esta encomenda e devolver as cartas ao estoque?'))return;await DB.del(id);await refresh();await loadOrders();render()}
+async function loadOrders(){if(S.admin)S.orders=await DB.list().catch(()=>[])}
+function editCard(code){
+ const c=by[code],o=S.over[code]||{};
+ mod(`<h2>${esc(code)}</h2><p class="hint">${esc(c.nome)} · ${esc(c.rar)} · ${c.qty} no estoque</p>
+ <label class="f">Preço (R$)<input id="ep" inputmode="decimal" value="${price(c).toFixed(2).replace('.',',')}"></label>
+ <label class="f">Imagem da carta<input id="ef" type="file" accept="image/*"></label>
+ ${o.img?'<label class="hint"><input type="checkbox" id="er"> remover imagem enviada</label>':''}
+ <button class="btn" onclick="saveCard('${code}')">Salvar</button><button class="btn g" style="margin-top:8px" onclick="closeM()">Cancelar</button>`);
+}
+async function shrink(f){
+ let im;
+ try{im=await createImageBitmap(f)}catch{im=await new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>no(new Error('img'));i.src=u})}
+ const w=Math.min(420,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+async function saveCard(code){
+ const p=parseFloat($('#ep').value.replace(',','.')),d={};
+ if(!isFinite(p)||p<0)return toast('Preço inválido');d.p=p;
+ try{
+  const f=$('#ef').files[0];
+  if(f){try{d.img=await shrink(f)}catch{return toast('Não consegui ler essa imagem. Use JPG ou PNG (foto HEIC do iPhone: converta antes).')}}
+  else if($('#er')?.checked)d.img='';
+  await DB.setOver(code,d);await refresh();closeM();render();toast('Salvo ✓');
+ }catch(e){console.error(e);toast(e.code=='permission-denied'?'Sem permissão: confira o e-mail admin (CFG.admEmail) e as regras do Firestore.':'Erro ao salvar: '+(e.message||e))}
+}
+async function bulk(files){
+ const map={};CARDS.forEach(c=>map[c[0].toUpperCase()]=c[0]);let ok=0;const no=[];
+ for(const f of files){const code=map[f.name.replace(/\.[^.]+$/,'').toUpperCase()];
+  if(!code){no.push(f.name);continue}
+  try{await DB.setOver(code,{img:await shrink(f)});ok++;toast(`Enviando… ${ok}/${files.length}`)}catch(e){console.error(e);no.push(f.name)}}
+ await refresh();render();toast(`${ok} imagem(ns) salva(s)`+(no.length?` · não enviadas: ${no.slice(0,3).join(', ')}${no.length>3?'…':''}`:''));
+}
+function login(){
+ mod(`<h2>Entrar como admin</h2><label class="f">E-mail<input id="le" type="email" value="${esc(CFG.admEmail)}"></label><label class="f">Senha<input id="lp" type="password"></label>
+ ${DB.demo?'<p class="hint">Modo demo: a senha é <b>admin</b>.</p>':''}<button class="btn" onclick="doLogin()">Entrar</button>`);
+}
+async function doLogin(){try{await DB.login($('#le').value,$('#lp').value);closeM()}catch{toast('E-mail ou senha incorretos')}}
+
+/* ---------- init ---------- */
+async function refresh(){const{over,res}=await DB.load();S.over=over;S.res=res;
+ Object.keys(S.cart).forEach(k=>{const c=by[k];if(!c)return delete S.cart[k];const a=avail(c);if(S.cart[k]>a)a?S.cart[k]=a:delete S.cart[k]});save()}
+Object.assign(window,{bulk,S,DB:null,render,setQ,openCart,openCheckout,pedir,closeM,editCard,saveCard,updCk,pago,cancel,doLogin,D,go:t=>{S.tab=t;render()}});
+$('#adm').onclick=e=>{e.preventDefault();login()};
+(async()=>{
+ DB=await initDB();window.DB=DB;
+ DB.onAuth(async a=>{S.admin=a;if(!a&&S.tab=='enc')S.tab='loja';await loadOrders();render()});
+ try{await refresh()}catch(e){console.error(e);toast('Não consegui carregar o estoque.')}
+ S.ld=false;render();
+ const h=()=>{const m=location.hash.match(/pedido=([\w-]+)/);if(m)showOrder(m[1])};h();addEventListener('hashchange',h);
+ setInterval(async()=>{if(!$('#modal').innerHTML&&document.visibilityState=='visible'){await refresh().catch(()=>0);render()}},60000);
+})();
+</script></body></html>
