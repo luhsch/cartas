@@ -77,7 +77,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:30px 0}footer a{
 <div class="bar" id="bar"></div><div id="modal"></div>
 <script type="module">
 const CFG={
- whats:'5547996934403', admEmail:'seuemail@gmail.com', embalagemG:10,
+ whats:'5547996934403', admEmail:'0luanaschmitz@gmail.com', embalagemG:10,
  firebase:{apiKey:'AIzaSyB0lByd1SyVOZhvU-ZCnldhKG4lMDh80HU',authDomain:'loja-cartas-6a60e.firebaseapp.com',projectId:'loja-cartas-6a60e',appId:'1:111343099079:web:aa71ef06fefbdbc7f472e2'},
  // Preço mínimo da tabela (edite à vontade ou altere carta a carta pelo ✎ no modo admin)
  preco:{R:1,SR:1.35,N:1.5,SPR:2.5,HR:3,TR:3.7,FR:3.7,PTR:3.75,TGR:5,SSR:5,MTR:6.5,UR:10,LSR:15,USR:25,SGR:35,CR:35,ZR:80},
@@ -337,10 +337,20 @@ async function bulk(files){
 }
 function login(){
  if(DB?.offline)return toast('Admin só funciona no site publicado, com conexão ao Firebase.');
- mod(`<h2>Entrar como admin</h2><label class="f">E-mail<input id="le" type="email" value="${esc(CFG.admEmail)}"></label><label class="f">Senha<input id="lp" type="password"></label>
+ mod(`<h2>Entrar como admin</h2><label class="f">E-mail<input id="le" type="email" autocomplete="username"></label><label class="f">Senha<input id="lp" type="password"></label>
  ${DB.demo?'<p class="hint">Modo demo: a senha é <b>admin</b>.</p>':''}<button class="btn" onclick="doLogin()">Entrar</button>`);
 }
-async function doLogin(){try{await DB.login($('#le').value,$('#lp').value);closeM()}catch{toast('E-mail ou senha incorretos')}}
+async function doLogin(){
+ let e=$('#le').value.trim();if(e&&!e.includes('@'))e+='@'+(CFG.admEmail.split('@')[1]||'gmail.com'); // aceita digitar só o começo do e-mail
+ try{await DB.login(e,$('#lp').value);closeM()}
+ catch(x){console.error(x);const c=x?.code||'';
+  toast({'auth/invalid-email':'E-mail inválido. Use o e-mail completo, com @gmail.com.',
+   'auth/invalid-credential':'E-mail ou senha incorretos. Confira se esse usuário existe em Authentication > Usuários no Firebase.',
+   'auth/wrong-password':'Senha incorreta.','auth/user-not-found':'Esse e-mail não existe em Authentication > Usuários no Firebase.',
+   'auth/too-many-requests':'Muitas tentativas. Espere alguns minutos e tente de novo.',
+   'auth/network-request-failed':'Sem conexão com o Firebase.',
+   'auth/operation-not-allowed':'Ative "E-mail/senha" em Authentication > Método de login no Firebase.',
+   'auth/unauthorized-domain':'Este endereço não está autorizado: adicione em Authentication > Configurações > Domínios autorizados.'}[c]||'Não consegui entrar ('+(c||x?.message||'erro')+')')}}
 
 /* ---------- init ---------- */
 async function refresh(){const{over,res}=await DB.load();S.over=over;S.res=res;build();
