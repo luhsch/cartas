@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cartas Repetidas · MLP Kayou</title>
+<title>Cartas da Luh · My Little Pony</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦄</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -22,7 +22,7 @@ Imagens: opcional pasta img/CODIGO.png no repositório, ou envie pelo próprio s
 :root{--bg:#faf8ff;--card:#fff;--ink:#1f1b2e;--mut:#7b7590;--line:#ece8f6;--pri:#7c3aed;--pri2:#ec4899;--ok:#10b981;--bad:#ef4444;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
-button{font:inherit;cursor:pointer;border:0}input{font:inherit;font-size:16px}
+button{font:inherit;cursor:pointer;border:0}input,select{font:inherit;font-size:16px}
 .wrap{max-width:980px;margin:auto;padding:0 16px}
 header{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;padding:26px 0 54px}
 header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{margin:6px 0 0;opacity:.9;font-size:13px}
@@ -30,9 +30,11 @@ header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 24px rgba(124,58,237,.08)}
 .tools{margin-top:-34px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);outline:0}
+.adm-bar{display:flex;gap:8px;flex-wrap:wrap}
+.adm-bar>*{flex:1;min-width:140px;text-align:center;justify-content:center;display:flex;align-items:center}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:7px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--mut)}
-.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}.chip small{opacity:.7;font-weight:600}
+.chip.on,.chip.pri{background:var(--pri);border-color:var(--pri);color:#fff}.chip small{opacity:.7;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}@media(min-width:860px){.grid{grid-template-columns:repeat(4,1fr)}}
 .c{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;position:relative;transition:.15s}
@@ -40,7 +42,7 @@ header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{
 .im{aspect-ratio:5/7;background:linear-gradient(160deg,#f1e9ff,#ffe4f1);position:relative;display:flex;align-items:center;justify-content:center;color:#b9a6e6;font-weight:800;font-size:12px;text-align:center;padding:8px}
 .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rar{position:absolute;top:8px;left:8px;z-index:2;background:#fff;color:var(--pri);font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.ed{position:absolute;top:8px;right:8px;z-index:2;background:#fff;border-radius:99px;width:28px;height:28px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.ed{position:absolute;top:8px;right:8px;z-index:2;background:#fff;color:var(--pri);border-radius:99px;width:30px;height:30px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .cb{padding:10px;display:flex;flex-direction:column;gap:3px;flex:1}
 .code{font-size:11px;font-weight:700;color:var(--mut);font-family:ui-monospace,monospace}.nm{font-size:13px;font-weight:700;line-height:1.25}
 .pr{font-size:17px;font-weight:800;color:var(--pri)}.st{font-size:11px;color:var(--mut)}.st.low{color:#d97706;font-weight:700}
@@ -56,9 +58,10 @@ header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{
 .sh h2{margin:0 0 12px;font-size:19px;font-weight:800}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.row .g{flex:1;min-width:0}.row small{color:var(--mut);display:block}
 .f{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--mut)}
-.f input{padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:500;outline:0}.f input:focus,.search:focus{border-color:var(--pri)}
+.f input,.f select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:500;outline:0;background:#fff}.f input:focus,.f select:focus,.search:focus{border-color:var(--pri)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sum{background:var(--bg);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px}.sum div{display:flex;justify-content:space-between;padding:3px 0}.sum .t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;color:var(--pri)}
-.btn{width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:15px;background:var(--pri);color:#fff}.btn.wa{background:#22c55e}.btn.g{background:var(--bg);color:var(--ink)}.btn:disabled{background:#e5e1ee;color:#a49fb5}
+.btn{width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:15px;background:var(--pri);color:#fff}.btn.wa{background:#22c55e}.btn.g{background:var(--bg);color:var(--ink)}.btn.bad{background:#fee2e2;color:var(--bad)}.btn:disabled{background:#e5e1ee;color:#a49fb5}
 .hint{font-size:12px;color:var(--mut);margin:6px 0}.hint.err{color:var(--bad)}
 .o{padding:14px;margin-top:12px}.oh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.oh b{font-size:15px}
 .tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:#fef3c7;color:#b45309}.tag.p{background:#d1fae5;color:#047857}
@@ -69,10 +72,10 @@ header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.4px}header p{
 footer{text-align:center;color:var(--mut);font-size:12px;margin:30px 0}footer a{color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:40px 0;grid-column:1/-1}
 </style></head><body>
-<header><div class="wrap"><h1>🦄 Cartas Repetidas</h1><p>My Little Pony · Kayou (edição chinesa) · cartas avulsas, enviadas por Carta Registrada. Imagens retiradas do mylittlewiki.</p>
+<header><div class="wrap"><h1>Cartas a Venda</h1><p>My Little Pony · Kayou (edição chinesa) · cartas avulsas, enviadas por Carta Registrada. Imagens retiradas do mylittlewiki.</p>
 <div class="tabs" id="tabs"></div></div></header>
 <main class="wrap" id="app"></main>
-<footer>Estoque único · valores em R$ · <a href="#" id="adm">admin</a></footer>
+<footer>· Dúvidas chamar no whatsapp: (47) 996934403 · <a href="#" id="adm">admin</a></footer>
 <div class="bar" id="bar"></div><div id="modal"></div>
 <script type="module">
 const CFG={
@@ -88,10 +91,24 @@ const CFG={
 };
 const CARDS=[["YH-F01-009","R","Rainbow Dash",2],["YH-F01-010","R","Rarity",3],["YH-F01-011","R","Fluttershy",2],["YH-F01-012","R","Applejack",1],["YH-F01-013","R","Apple Bloom",1],["YH-F01-014","R","Sweetie Belle",2],["YH-F01-015","R","Scootaloo",2],["YH-F01-017","R","Big Macintosh",1],["YH-F01-018","R","Starlight Glimmer",1],["YH-F01-019","R","Trixie",1],["YH-F01-021","R","Snips",1],["YH-F01-022","R","Snails",1],["YH-F01-023","R","Spitfire",1],["YH-F01-025","R","Bulk Biceps",2],["YH-F01-026","R","Mr. Carrot Cake",1],["YH-F01-027","R","Mrs. Cup Cake",1],["YH-F01-028","R","Pound Cake",1],["YH-F01-029","R","Pumpkin Cake",2],["YH-F01-030","R","Cheerilee",1],["YH-F01-031","R","Diamond Tiara",1],["YH-T01-001","R","Twist",1],["YH-T01-002","R","Pip Squeak",2],["YH-T01-003","R","Featherweight",2],["YH-T01-004","R","Babs Seed",1],["YH-T01-005","R","Maud Pie",1],["YH-T01-006","R","Cheese Sandwich",2],["YH-T01-007","R","Hoity Toity",1],["YH-T01-008","R","Photo Finish",1],["YH-T02-001","R","Princess Twilight Sparkle",1],["YH-T02-002","R","Pinkie Pie",2],["YH-T02-003","R","Rainbow Dash",1],["YH-T02-004","R","Rarity",1],["YH-T02-005","R","Fluttershy",2],["YH-T02-006","R","Applejack",2],["YH-T02-007","R","Braeburn",1],["YH-T02-008","R","Mayor Mare",2],["YH-T02-015","SR","Ember",1],["YH-T05-001","R","Princess Twilight Sparkle",1],["YH-T05-002","R","Pinkie Pie",1],["YH-T05-003","R","Rainbow Dash",1],["YH-T05-004","R","Rarity",1],["YH-T05-005","R","Fluttershy",1],["YH-T05-006","R","Applejack",1],["YH-T05-007","R","Hayseed Turnip Truck",1],["YH-T05-008","R","Auntie Applesauce",2],["YH-T05-009","R","Apple Strudel",2],["YH-T05-010","R","Igneous Rock Pie",1],["YH-T05-011","R","Cloudy Quartz",1],["YH-T05-012","R","Limestone Pie",2],["YH-T05-013","R","Marble Pie",1],["YH-T05-014","R","Hondo Flanks",2],["YH-T05-015","R","Cookie Crumbles",1],["YH-T05-016","R","Filthy Rich",2],["YH-T05-017","R","Spoiled Rich",1],["YH-T05-018","R","Cranky",1],["YH-T05-019","R","Matilda",1],["YH-T05-020","R","Smooze",1],["YH-T05-029","SR","Breeze",1],["YH-T05-031","SR","Sunny Daze",1],["YH-T05-035","SR","Flim",1],["YH-T05-039","SR","Saffron Marsala",1],["YH-T05-051","SSR","Shining Armor - The Crystal Empire",1],["YH-TR-019","TR","Rarity",1],["YH-TR-021","TR","Applejack",1],["YH-TR-022","TR","Twilight Sparkle",1],["YH-TR-023","TR","Pinkie Pie",1],["YH-TR-025","TR","Rarity",1],["HY07-R-003L1","R","Rainbow Dash",1],["HY07-R-004L1","R","Rarity",1],["HY07-R-005L1","R","Fluttershy",2],["HY07-R-006L1","R","Applejack",1],["HY07-R-007L1","R","Spike",1],["HY07-R-008L1","R","Cheese Sandwich",1],["HY07-R-009L1","R","Cheerilee",1],["HY07-R-010L1","R","Babs Seed",2],["HY07-R-013L1","R","Starlight Glimmer",1],["HY07-R-014L1","R","Trixie",1],["HY07-R-018L1","R","Lily Valley",1],["HY07-R-020L1","R","Junebug",1],["HY07-R-021L1","R","Ms. Harshwhinny",2],["HY07-R-022L1","R","Peachbottom",1],["HY07-R-023L1","R","Suri Polomare",3],["HY07-R-024L1","R","Zipporwhill",2],["HY07-R-025L1","R","Dr. Caballeron",2],["HY07-R-026L1","R","Stygian",1],["HY07-R-027L1","R","Zecora",1],["HY07-R-028L1","R","Discord",1],["HY07-R-030L1","R","Fruit Bat",3],["HY07-SR-002L2","SR","Pinkie Pie",1],["HY07-SR-004L2","SR","Rarity",1],["HY07-SR-007L2","SR","Twilight Sparkle",1],["HY07-SR-012L2","SR","Applejack",1],["HY07-SR-014L2","SR","Starlight Glimmer - foal",1],["HY07-SR-016L2","SR","Maud Pie - foal",1],["HY07-HR-004L3","HR","Talking in your sleep",1],["HY07-HR-018L3","HR","Able to breathe",1],["HY07-LSR-014L4","LSR","Trixie",1],["HY13-R-010","R","Limestone Pie",1],["HY13-R-012","R","Igneous Rock Pie",1],["HY13-R-018","R","Sweetie Belle",1],["HY13-R-021","R","Zephyr Breeze",1],["HY13-R-028","R","Ms. Harshwhinny",1],["HY13-SR-008","SR","Princess Luna",1],["HY13-SR-018","SR","Rainbow Dash",1],["HY13-HR-002","HR","Pinkie Pie",1],["HY13-HR-011","HR","Sweetie Belle",1],["HY13-HR-024","HR","Pinkie Pie",1]];
 const $=s=>document.querySelector(s),R$=n=>'R$ '+n.toFixed(2).replace('.',',');
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
 const LS=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},SV=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const S={over:{},res:{},cart:LS('cart'),f:'ALL',q:'',admin:false,tab:'loja',orders:[],ld:true};
-const by={};CARDS.forEach(([code,rar,nome,qty])=>by[code]={code,rar,nome,qty});
+const BASE={};CARDS.forEach(([code,rar,nome,qty])=>BASE[code]={code,rar,nome,qty});
+let by={};
+function rebuildCatalog(){
+ by={};
+ for(const code in BASE){
+  const ov=S.over[code];if(ov?.del)continue;const b=BASE[code];
+  by[code]={code,rar:ov?.r||b.rar,nome:ov?.n||b.nome,qty:ov?.q??b.qty};
+ }
+ for(const code in S.over){
+  if(BASE[code])continue;const ov=S.over[code];if(ov?.del||!ov?.n)continue;
+  by[code]={code,rar:ov.r||'R',nome:ov.n,qty:ov.q??1};
+ }
+}
+rebuildCatalog();
+const allCards=()=>Object.values(by);
 const price=c=>S.over[c.code]?.p??CFG.preco[c.rar]??0, peso=c=>CFG.peso[c.rar]??CFG.peso.d;
 const avail=c=>Math.max(0,c.qty-(S.res[c.code]||0));
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2800)};
@@ -112,6 +129,7 @@ async function initDB(){
    async del(id){const b=F.writeBatch(fs);b.delete(F.doc(fs,'pedidos',id));b.delete(F.doc(fs,'reservas',id));await b.commit()},
    async paid(id,v){await F.updateDoc(F.doc(fs,'pedidos',id),{pago:v})},
    async setOver(code,d){await F.setDoc(F.doc(fs,'cartas',code),d,{merge:true})},
+   async delCard(code){if(BASE[code])await F.setDoc(F.doc(fs,'cartas',code),{del:true},{merge:true});else await F.deleteDoc(F.doc(fs,'cartas',code))},
    login:(e,p)=>A.signInWithEmailAndPassword(au,e,p),logout:()=>A.signOut(au),
    onAuth:cb=>A.onAuthStateChanged(au,u=>{const ok=!!u&&u.email.toLowerCase()===CFG.admEmail.toLowerCase();if(u&&!ok)toast('Login feito, mas este e-mail não é o admin. Ajuste CFG.admEmail no código.');cb(ok)})};
  }
@@ -125,6 +143,7 @@ async function initDB(){
   async del(id){const p=P();delete p[id];saveP(p)},
   async paid(id,v){const p=P();p[id].pago=v;saveP(p)},
   async setOver(c,d){const o=LS('m_over');o[c]={...o[c],...d};SV('m_over',o)},
+  async delCard(c){const o=LS('m_over');if(BASE[c])o[c]={...o[c],del:true};else delete o[c];SV('m_over',o)},
   async login(e,p){if(p!=='admin')throw 0;sessionStorage.adm=1;cb(true)},async logout(){delete sessionStorage.adm;cb(false)},
   onAuth(f){cb=f;f(!!sessionStorage.adm)}};
 }
@@ -143,12 +162,14 @@ function render(){
  $('#tabs').innerHTML=`<button class="tab ${S.tab=='loja'?'on':''}" onclick="go('loja')">Loja</button>`+(S.admin?`<button class="tab ${S.tab=='enc'?'on':''}" onclick="go('enc')">Encomendas${S.orders.length?' ('+S.orders.length+')':''}</button><button class="tab" onclick="DB.logout()">Sair</button>`:'');
  $('#adm').style.display=S.admin?'none':'';
  if(S.tab=='enc'&&S.admin)return renderEnc();
- const rars=[...new Set(CARDS.map(c=>c[1]))].sort((a,b)=>{const i=x=>CFG.ordem.includes(x)?CFG.ordem.indexOf(x):99;return i(a)-i(b)||a.localeCompare(b)});
+ const all=allCards();
+ const rars=[...new Set(all.map(c=>c.rar))].sort((a,b)=>{const i=x=>CFG.ordem.includes(x)?CFG.ordem.indexOf(x):99;return i(a)-i(b)||a.localeCompare(b)});
+ if(S.f!='ALL'&&!rars.includes(S.f))S.f='ALL';
  const q=S.q.trim().toLowerCase();
- const list=CARDS.map(c=>by[c[0]]).filter(c=>(S.f=='ALL'||c.rar==S.f)&&(!q||(c.code+' '+c.nome).toLowerCase().includes(q)));
- const cnt=r=>CARDS.filter(c=>(r=='ALL'||c[1]==r)&&avail(by[c[0]])>0).length;
+ const list=all.filter(c=>(S.f=='ALL'||c.rar==S.f)&&(!q||(c.code+' '+c.nome).toLowerCase().includes(q)));
+ const cnt=r=>all.filter(c=>(r=='ALL'||c.rar==r)&&avail(c)>0).length;
  $('#app').innerHTML=`<div class="panel tools"><input class="search" id="q" placeholder="Buscar por código ou personagem…" value="${esc(S.q)}">
- ${S.admin?'<label class="chip" style="cursor:pointer;text-align:center">📷 Enviar várias imagens (nome do arquivo = código da carta)<input type="file" id="bk" multiple accept="image/*" hidden></label>':''}
+ ${S.admin?`<div class="adm-bar"><button class="chip pri" onclick="newCard()">+ Adicionar carta</button><label class="chip" style="cursor:pointer">📷 Enviar várias imagens<input type="file" id="bk" multiple accept="image/*" hidden></label></div>`:''}
  <div class="chips">${['ALL',...rars].map(r=>`<button class="chip ${S.f==r?'on':''}" onclick="S.f='${r}';render()">${r=='ALL'?'Todas':r} <small>${cnt(r)}</small></button>`).join('')}</div></div>
  ${DB?.demo?'<div class="demo">Modo demonstração: Firebase não configurado. Os dados ficam só neste navegador.</div>':''}
  <div class="grid">${S.ld?'<div class="empty">Carregando…</div>':list.length?list.map(card).join(''):'<div class="empty">Nenhuma carta encontrada.</div>'}</div>`;
@@ -159,7 +180,7 @@ function render(){
 function card(c){
  const a=avail(c),inC=S.cart[c.code]||0,img=S.over[c.code]?.img||`img/${c.code}.png`;
  const act=!a?'<button class="add" disabled>Esgotada</button>':inC?`<div class="step"><button onclick="setQ('${c.code}',-1)">−</button><b>${inC}</b><button onclick="setQ('${c.code}',1)" ${inC>=a?'disabled style="opacity:.4"':''}>+</button></div>`:`<button class="add" onclick="setQ('${c.code}',1)">Adicionar</button>`;
- return`<div class="c ${a?'':'out'}"><div class="im"><span class="rar">${esc(c.rar)}</span>${S.admin?`<button class="ed" onclick="editCard('${c.code}')">✎</button>`:''}${esc(c.code)}<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()"></div>
+ return`<div class="c ${a?'':'out'}"><div class="im"><span class="rar">${esc(c.rar)}</span>${S.admin?`<button class="ed" title="Editar ou remover carta" onclick="editCard('${esc(c.code)}')">✎</button>`:''}${esc(c.code)}<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()"></div>
  <div class="cb"><span class="code">${esc(c.code)}</span><span class="nm">${esc(c.nome)}</span><span class="pr">${R$(price(c))}</span>
  <span class="st ${a==1?'low':''}">${a?(a==1?'Última unidade':a+' disponíveis'):'Esgotada'}</span>${act}</div></div>`;
 }
@@ -235,13 +256,56 @@ function renderEnc(){
 async function pago(id){await DB.paid(id,true);await loadOrders();renderEnc()}
 async function cancel(id){if(!confirm('Cancelar esta encomenda e devolver as cartas ao estoque?'))return;await DB.del(id);await refresh();await loadOrders();render()}
 async function loadOrders(){if(S.admin)S.orders=await DB.list().catch(()=>[])}
+const rarOpts=sel=>[...new Set([...Object.keys(CFG.preco),sel||'R'])].map(r=>`<option value="${esc(r)}" ${r==sel?'selected':''}>${esc(r)}</option>`).join('');
+
+function newCard(){
+ mod(`<h2>Adicionar nova carta</h2>
+ <label class="f">Código da carta *<input id="nc" placeholder="Ex: HY13-UR-001" autocapitalize="characters"></label>
+ <label class="f">Nome / Personagem *<input id="nn" placeholder="Ex: Princess Celestia"></label>
+ <div class="f2">
+  <label class="f">Raridade<select id="nr" onchange="if(!$('#np').dataset.ed)$('#np').value=(CFG.preco[this.value]??1).toFixed(2).replace('.',',')">${rarOpts('R')}</select></label>
+  <label class="f">Valor (R$) *<input id="np" inputmode="decimal" value="${(CFG.preco.R??1).toFixed(2).replace('.',',')}" oninput="this.dataset.ed=1"></label>
+ </div>
+ <div class="f2">
+  <label class="f">Quantidade *<input id="nq" type="number" min="0" step="1" value="1"></label>
+  <label class="f">Imagem (opcional)<input id="nf" type="file" accept="image/*"></label>
+ </div>
+ <button class="btn" id="bnc" onclick="createCard()">Adicionar à loja</button>
+ <button class="btn g" style="margin-top:8px" onclick="closeM()">Cancelar</button>`);
+}
+async function createCard(){
+ const code=$('#nc').value.trim().toUpperCase(),nome=$('#nn').value.trim(),rar=$('#nr').value||'R';
+ const p=parseFloat($('#np').value.replace(',','.')),q=parseInt($('#nq').value,10);
+ if(!code)return toast('Informe o código da carta');
+ if(!/^[A-Z0-9._-]+$/.test(code))return toast('Código inválido: use apenas letras, números e hífen');
+ if(by[code])return toast('Essa carta já existe na loja. Edite pelo ícone ✎ dela.');
+ if(!nome)return toast('Informe o nome da carta');
+ if(!isFinite(p)||p<0)return toast('Valor inválido');
+ if(!Number.isInteger(q)||q<0)return toast('Quantidade inválida');
+ const btn=$('#bnc');btn.disabled=true;btn.textContent='Salvando…';
+ try{
+  const d={n:nome,r:rar,p,q,del:false,custom:true};
+  const f=$('#nf').files[0];
+  if(f){try{d.img=await shrink(f)}catch{btn.disabled=false;btn.textContent='Adicionar à loja';return toast('Não consegui ler essa imagem. Use JPG ou PNG.')}}
+  await DB.setOver(code,d);await refresh();closeM();render();toast('Carta adicionada ✓');
+ }catch(e){console.error(e);btn.disabled=false;btn.textContent='Adicionar à loja';toast(e.code=='permission-denied'?'Sem permissão: confira o e-mail admin (CFG.admEmail) e as regras do Firestore.':'Erro ao adicionar: '+(e.message||e))}
+}
+
 function editCard(code){
- const c=by[code],o=S.over[code]||{};
- mod(`<h2>${esc(code)}</h2><p class="hint">${esc(c.nome)} · ${esc(c.rar)} · ${c.qty} no estoque</p>
- <label class="f">Preço (R$)<input id="ep" inputmode="decimal" value="${price(c).toFixed(2).replace('.',',')}"></label>
+ const c=by[code],o=S.over[code]||{},resQ=S.res[code]||0;
+ mod(`<h2>Editar ${esc(code)}</h2>
+ <p class="hint">${avail(c)} disponíveis${resQ?` (${resQ} reservada${resQ>1?'s':''} em pedidos)`:''}</p>
+ <label class="f">Nome / Personagem<input id="en" value="${esc(c.nome)}"></label>
+ <div class="f2">
+  <label class="f">Raridade<select id="er_rar">${rarOpts(c.rar)}</select></label>
+  <label class="f">Valor (R$)<input id="ep" inputmode="decimal" value="${price(c).toFixed(2).replace('.',',')}"></label>
+ </div>
+ <label class="f">Quantidade total no estoque<input id="eq" type="number" min="0" step="1" value="${c.qty}"></label>
  <label class="f">Imagem da carta<input id="ef" type="file" accept="image/*"></label>
  ${o.img?'<label class="hint"><input type="checkbox" id="er"> remover imagem enviada</label>':''}
- <button class="btn" onclick="saveCard('${code}')">Salvar</button><button class="btn g" style="margin-top:8px" onclick="closeM()">Cancelar</button>`);
+ <button class="btn" id="bsc" onclick="saveCard('${esc(code)}')">Salvar alterações</button>
+ <button class="btn g" style="margin-top:8px" onclick="closeM()">Cancelar</button>
+ <button class="btn bad" style="margin-top:14px" onclick="removeCard('${esc(code)}')">🗑 Remover carta da loja</button>`);
 }
 async function shrink(f){
  let im;
@@ -249,17 +313,29 @@ async function shrink(f){
  const w=Math.min(420,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
 async function saveCard(code){
- const p=parseFloat($('#ep').value.replace(',','.')),d={};
- if(!isFinite(p)||p<0)return toast('Preço inválido');d.p=p;
+ const nome=$('#en').value.trim(),rar=$('#er_rar').value||'R';
+ const p=parseFloat($('#ep').value.replace(',','.')),q=parseInt($('#eq').value,10);
+ if(!nome)return toast('Informe o nome da carta');
+ if(!isFinite(p)||p<0)return toast('Valor inválido');
+ if(!Number.isInteger(q)||q<0)return toast('Quantidade inválida');
+ const btn=$('#bsc');btn.disabled=true;btn.textContent='Salvando…';
+ const d={n:nome,r:rar,p,q};
  try{
   const f=$('#ef').files[0];
-  if(f){try{d.img=await shrink(f)}catch{return toast('Não consegui ler essa imagem. Use JPG ou PNG (foto HEIC do iPhone: converta antes).')}}
+  if(f){try{d.img=await shrink(f)}catch{btn.disabled=false;btn.textContent='Salvar alterações';return toast('Não consegui ler essa imagem. Use JPG ou PNG (foto HEIC do iPhone: converta antes).')}}
   else if($('#er')?.checked)d.img='';
   await DB.setOver(code,d);await refresh();closeM();render();toast('Salvo ✓');
- }catch(e){console.error(e);toast(e.code=='permission-denied'?'Sem permissão: confira o e-mail admin (CFG.admEmail) e as regras do Firestore.':'Erro ao salvar: '+(e.message||e))}
+ }catch(e){console.error(e);btn.disabled=false;btn.textContent='Salvar alterações';toast(e.code=='permission-denied'?'Sem permissão: confira o e-mail admin (CFG.admEmail) e as regras do Firestore.':'Erro ao salvar: '+(e.message||e))}
+}
+async function removeCard(code){
+ const c=by[code];
+ if(!confirm(`Remover "${c?.nome||code}" (${code}) da loja?`))return;
+ try{
+  await DB.delCard(code);await refresh();closeM();render();toast('Carta removida ✓');
+ }catch(e){console.error(e);toast(e.code=='permission-denied'?'Sem permissão: confira o e-mail admin e as regras do Firestore.':'Erro ao remover: '+(e.message||e))}
 }
 async function bulk(files){
- const map={};CARDS.forEach(c=>map[c[0].toUpperCase()]=c[0]);let ok=0;const no=[];
+ const map={};allCards().forEach(c=>map[c.code.toUpperCase()]=c.code);let ok=0;const no=[];
  for(const f of files){const code=map[f.name.replace(/\.[^.]+$/,'').toUpperCase()];
   if(!code){no.push(f.name);continue}
   try{await DB.setOver(code,{img:await shrink(f)});ok++;toast(`Enviando… ${ok}/${files.length}`)}catch(e){console.error(e);no.push(f.name)}}
@@ -272,9 +348,9 @@ function login(){
 async function doLogin(){try{await DB.login($('#le').value,$('#lp').value);closeM()}catch{toast('E-mail ou senha incorretos')}}
 
 /* ---------- init ---------- */
-async function refresh(){const{over,res}=await DB.load();S.over=over;S.res=res;
+async function refresh(){const{over,res}=await DB.load();S.over=over;S.res=res;rebuildCatalog();
  Object.keys(S.cart).forEach(k=>{const c=by[k];if(!c)return delete S.cart[k];const a=avail(c);if(S.cart[k]>a)a?S.cart[k]=a:delete S.cart[k]});save()}
-Object.assign(window,{bulk,S,DB:null,render,setQ,openCart,openCheckout,pedir,closeM,editCard,saveCard,updCk,pago,cancel,doLogin,D,go:t=>{S.tab=t;render()}});
+Object.assign(window,{bulk,S,DB:null,CFG,render,setQ,openCart,openCheckout,pedir,closeM,newCard,createCard,editCard,saveCard,removeCard,updCk,pago,cancel,doLogin,D,go:t=>{S.tab=t;render()}});
 $('#adm').onclick=e=>{e.preventDefault();login()};
 (async()=>{
  DB=await initDB();window.DB=DB;
