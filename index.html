@@ -78,9 +78,9 @@ header p{grid-column:1;margin:8px 0 0;font-size:13.5px;font-weight:600;max-width
 .rar{position:absolute;top:8px;left:8px;z-index:2;background:var(--crina);border:2px solid var(--crina-linha);color:var(--tinta);font-size:12px;font-weight:800;padding:1px 9px;border-radius:10px}
 .ed{position:absolute;top:8px;right:8px;z-index:2;background:#fff;border:2px solid var(--crina-linha);color:var(--tinta);border-radius:50%;width:38px;height:38px;font-size:15px}
 .cb{padding:11px 12px 13px;display:flex;flex-direction:column;gap:2px;flex:1}
-.code{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.2px}.nm{font-size:14.5px;font-weight:700;line-height:1.25}
+.code-line{display:flex;align-items:center;gap:7px;min-height:18px}.code{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.2px}.nm{font-size:14.5px;font-weight:700;line-height:1.25}
 .pr{font:800 23px/1.1 var(--titulo);color:var(--olho-esc);margin-top:2px}.st{font-size:12.5px;color:var(--mut);font-weight:600}.st.low{color:var(--bad);font-weight:700}
-.cc{position:absolute;bottom:8px;left:8px;z-index:2;background:var(--olho-esc);border:2px solid var(--olho-fundo);color:#fff;font-size:12.5px;font-weight:800;padding:1px 9px;border-radius:10px;line-height:1.5}
+.cc{display:inline-flex;align-items:center;gap:3px;color:var(--olho-esc);font-size:12.5px;font-weight:800;line-height:1}
 
 /* botões: preenchimento chapado, contorno mais escuro e base mais grossa; afundam quando tocados */
 .add,.btn{border:2.5px solid;border-bottom-width:5px;border-radius:14px;font-weight:800;width:100%;color:var(--tinta)}
@@ -282,8 +282,8 @@ function render(){
 function card(c){
  const a=avail(c),inC=S.cart[c.code]||0,img=S.over[c.code]?.img||`img/${c.code}.png`;
  const act=!a?'<button class="add" disabled>Esgotada</button>':inC?`<div class="step"><button onclick="setQ('${c.code}',-1)">−</button><b>${inC}</b><button onclick="setQ('${c.code}',1)" ${inC>=a?'disabled style="opacity:.4"':''}>+</button></div>`:`<button class="add" onclick="setQ('${c.code}',1)">Adicionar</button>`;
- return`<div class="c ${a?'':'out'}"><div class="im"><span class="rar">${esc(c.rar)}</span>${!c.esg&&S.cc[c.code]>0?`<span class="cc" title="Em ${S.cc[c.code]} carrinho${S.cc[c.code]>1?'s':''}">🛒 ${S.cc[c.code]}</span>`:''}${S.admin?`<button class="ed" onclick="editCard('${c.code}')">✎</button>`:''}${esc(c.code)}<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()"></div>
- <div class="cb"><span class="code">${esc(c.code)}</span><span class="nm">${esc(c.nome)}</span><span class="pr">${R$(price(c))}</span>
+ return`<div class="c ${a?'':'out'}"><div class="im"><span class="rar">${esc(c.rar)}</span>${S.admin?`<button class="ed" onclick="editCard('${c.code}')">✎</button>`:''}${esc(c.code)}<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()"></div>
+ <div class="cb"><div class="code-line"><span class="code">${esc(c.code)}</span>${!c.esg&&S.cc[c.code]>0?`<span class="cc" title="Em ${S.cc[c.code]} carrinho${S.cc[c.code]>1?'s':''}"><span aria-hidden="true">🛒</span><span>${S.cc[c.code]}</span></span>`:''}</div><span class="nm">${esc(c.nome)}</span><span class="pr">${R$(price(c))}</span>
  <span class="st ${a==1?'low':''}">${a?(a==1?'Última unidade':a+' disponíveis'):'Esgotada'+(c.esg?' · vendida há '+ago(c.esg):'')}</span>${S.admin&&price(c)<=0?'<span class="st low">Sem preço: toque no ✎</span>':''}${act}</div></div>`;
 }
 
