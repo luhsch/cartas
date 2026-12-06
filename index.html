@@ -23,8 +23,11 @@ rules_version='2';service cloud.firestore{match /databases/{d}/documents{
  match /colecao/{c}{allow read,write:if adm();}
  match /reservas/{r}{allow read:if true;allow create:if request.resource.data.keys().hasOnly(['itens','criado']);allow delete:if adm();}
  match /carrinhos/{d}{allow read:if true;allow create,update:if request.resource.data.keys().hasOnly(['c','t'])&&request.resource.data.c is list&&request.resource.data.c.size()<=80&&request.resource.data.t is number;allow delete:if adm();}
+ match /desejos/{d}{allow read:if true;allow write:if adm();}
+ match /trocas/{t}{allow list,update,delete:if adm();allow create:if request.resource.data.nome is string&&request.resource.data.nome.size()<80;}
  match /pedidos/{p}{allow get:if true;allow list,update,delete:if adm();allow create:if request.resource.data.nome is string&&request.resource.data.nome.size()<80;}}}
 5. Suba index.html no GitHub Pages. Sem firebase.apiKey o site roda em MODO DEMO (dados só no seu navegador, senha admin: admin).
+TROCA: a aba "Troca" lista as cartas que você procura (coleção desejos; você adiciona com "＋ Adicionar carta que eu procuro"). A pessoa escolhe quais ela tem, escolhe as da loja que quer e envia pelo WhatsApp; o pedido aparece na aba admin "Pedidos de Troca" (coleção trocas). Precisa colar as regras novas acima (desejos e trocas) no Firestore.
 CHECKLIST (só admin): a aba "Checklist" aparece depois do login. Sua coleção fica no Firestore em colecao/estado (só você lê/escreve).
 Toda carta com 2 ou mais unidades no checklist vai sozinha para a loja com (quantidade − 1) à venda; o público lê só vitrine/repetidas.
 Cartas: logada como admin, use "＋ Adicionar nova carta" (código, nome, valor, quantidade) e o ✎ em cada carta para editar preço/nome/estoque/raridade ou remover. Não precisa mexer nas regras do Firestore.
@@ -155,6 +158,16 @@ body.chk-mode #chk{display:block;position:fixed;inset:0;z-index:40;max-width:non
 .st{font-size:11px}
 .add{margin-top:6px;min-height:40px;padding:6px;font-size:13.5px}
 .step{margin-top:6px}.step button{height:34px}
+
+/* ---------- troca ---------- */
+.how{margin:0;padding-left:20px;font-size:13.5px;line-height:1.55}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.sg{border:2.5px solid var(--pele-linha);border-bottom-width:5px;border-radius:16px;background:var(--pele-suave);padding:10px 8px;font-weight:800;font-size:15px;line-height:1.2;color:var(--tinta)}
+.sg small{display:block;font-weight:700;opacity:.8;font-size:12px;margin-top:2px}
+.sg.on{background:var(--olho-esc);border-color:var(--olho-fundo);color:#fff}
+.sg:active{transform:translateY(2px);border-bottom-width:3px}
+.sec{font:800 17px/1.2 var(--titulo);margin:14px 0 2px}
+.ol b.sec2{display:block;margin-top:6px}
 </style></head><body>
 <header><div class="wrap"><h1>Cartas a Venda</h1><p>My Little Pony · Kayou (edição chinesa) · É pelo whatsapp com pagamento via pix, enviadas por Carta Registrada. Fazer a encomenda pelo site (valor do frete sujeito a alteração).</p>
 <div class="tabs" id="tabs"></div>
@@ -186,7 +199,7 @@ const INICIAL={"owned":{"YH-F01-009":3,"YH-F01-010":4,"YH-F01-011":3,"YH-F01-012
 const $=s=>document.querySelector(s),R$=n=>'R$ '+n.toFixed(2).replace('.',',');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const S={over:{},res:{},cart:LS('cart'),f:'ALL',q:'',admin:false,tab:'loja',orders:[],ld:true,vit:null,srcCodes:new Set(),esg:{},cc:{},fotos:{},fidx:{},fidxT:0};
+const S={over:{},res:{},cart:LS('cart'),f:'ALL',q:'',admin:false,tab:'loja',orders:[],ld:true,vit:null,srcCodes:new Set(),esg:{},cc:{},fotos:{},fidx:{},fidxT:0,tr:{da:{},quer:{},...LS('troca')},tstep:'da',tq:'',tf:'ALL',des:[],desOk:0,desLd:0,trocas:[]};
 const BASE=CARDS.map(([code,rar,nome,qty])=>({code,rar,nome,qty}));
 const by={};let LIST=[];
 /* monta a lista final: cartas originais (com nome/qtd/raridade editados e sem as removidas) + cartas novas criadas pelo admin */
@@ -234,6 +247,14 @@ async function initDB(){
    async list(){const s=await F.getDocs(F.query(col('pedidos'),F.orderBy('criado','desc')));return s.docs.map(d=>({id:d.id,...d.data()}))},
    async del(id){const b=F.writeBatch(fs);b.delete(F.doc(fs,'pedidos',id));b.delete(F.doc(fs,'reservas',id));await b.commit()},
    async paid(id,v){await F.updateDoc(F.doc(fs,'pedidos',id),{pago:v})},
+    /* troca: desejos (cartas que a Luh procura) + trocas (pedidos). A troca reserva as cartas da loja, como a encomenda. */
+    async listDes(){const s=await F.getDocs(col('desejos'));return s.docs.map(d=>({id:d.id,...d.data()}))},
+    async setDes(c,d){await F.setDoc(F.doc(fs,'desejos',c),d,{merge:true})},
+    async delDes(c){await F.deleteDoc(F.doc(fs,'desejos',c))},
+    async saveTroca(o){const ref=F.doc(col('trocas')),b=F.writeBatch(fs),t=Date.now();b.set(ref,{...o,criado:t});b.set(F.doc(fs,'reservas',ref.id),{itens:o.itens,criado:t});await b.commit();return ref.id},
+    async listTrocas(){const s=await F.getDocs(F.query(col('trocas'),F.orderBy('criado','desc')));return s.docs.map(d=>({id:d.id,...d.data()}))},
+    async delTroca(id){const b=F.writeBatch(fs);b.delete(F.doc(fs,'trocas',id));b.delete(F.doc(fs,'reservas',id));await b.commit()},
+    async trocaFeita(id){await F.updateDoc(F.doc(fs,'trocas',id),{feito:true})},
    async cartSet(id,c){await F.setDoc(F.doc(fs,'carrinhos',id),{c,t:Date.now()})},
    async setOver(code,d){await F.setDoc(F.doc(fs,'cartas',code),d,{merge:true})},
    /* imagens enviadas pelo Checklist: vitrine/img_CODIGO (uma por carta) + vitrine/fotos (índice pequeno). Só é baixada a foto das cartas que aparecem na tela. */
@@ -246,7 +267,7 @@ async function initDB(){
  // modo demo (localStorage): só para testar o layout
  const P=()=>LS('m_ped'),saveP=p=>SV('m_ped',p);let cb=()=>{};
  return{demo:true,
-  async load(wf){const res={};Object.values(P()).forEach(o=>{for(const k in o.itens)res[k]=(res[k]||0)+o.itens[k]});return{over:LS('m_over'),res,vit:LS('m_vit',null),esg:LS('m_esg',{}),cc:{},fidx:Object.fromEntries(Object.keys(LS('m_fotos')).map(k=>[k,1]))}},
+  async load(wf){const res={};[...Object.values(P()),...Object.values(LS('m_tro')).filter(o=>!o.feito)].forEach(o=>{for(const k in o.itens)res[k]=(res[k]||0)+o.itens[k]});return{over:LS('m_over'),res,vit:LS('m_vit',null),esg:LS('m_esg',{}),cc:{},fidx:Object.fromEntries(Object.keys(LS('m_fotos')).map(k=>[k,1]))}},
   async getCol(){return LS('m_col',null)},
   async saveCol(c,vit,delRes,esg){SV('m_col',c);if(vit)SV('m_vit',vit);if(esg)SV('m_esg',esg);if(delRes){const p=P();delete p[delRes];saveP(p)}},
   async save(o){const p=P(),id=Math.random().toString(36).slice(2,8).toUpperCase();p[id]={...o,criado:Date.now()};saveP(p);return id},
@@ -254,6 +275,13 @@ async function initDB(){
   async list(){return Object.entries(P()).map(([id,o])=>({id,...o})).sort((a,b)=>b.criado-a.criado)},
   async del(id){const p=P();delete p[id];saveP(p)},
   async paid(id,v){const p=P();p[id].pago=v;saveP(p)},
+   async listDes(){return Object.entries(LS('m_des')).map(([id,d])=>({id,...d}))},
+   async setDes(c,d){const o=LS('m_des');o[c]={...o[c],...d};SV('m_des',o)},
+   async delDes(c){const o=LS('m_des');delete o[c];SV('m_des',o)},
+   async saveTroca(o){const p=LS('m_tro'),id=Math.random().toString(36).slice(2,8).toUpperCase();p[id]={...o,criado:Date.now()};SV('m_tro',p);return id},
+   async listTrocas(){return Object.entries(LS('m_tro')).map(([id,o])=>({id,...o})).sort((a,b)=>b.criado-a.criado)},
+   async delTroca(id){const p=LS('m_tro');delete p[id];SV('m_tro',p)},
+   async trocaFeita(id){const p=LS('m_tro');if(p[id])p[id].feito=true;SV('m_tro',p)},
   async cartSet(){},
   async setOver(c,d){const o=LS('m_over');o[c]={...o[c],...d};SV('m_over',o)},
   async delOver(c){const o=LS('m_over');delete o[c];SV('m_over',o)},
@@ -266,7 +294,8 @@ let DB;
 /* Se o Firebase não carregar (sem internet, bloqueado, ou na prévia do chat), a loja ainda mostra as cartas, só para ver. */
 const offlineDB=()=>({offline:true,
  async load(wf){return{over:{},res:{},vit:null,esg:{},cc:{},fidx:{}}},async getCol(){throw new Error('sem conexão com o Firebase')},async saveCol(){throw new Error('sem conexão com o Firebase')},async list(){return[]},async get(){return null},
- async save(){throw new Error('sem conexão com o Firebase')},async del(){throw 0},async paid(){throw 0},async cartSet(){},
+ async save(){throw new Error('sem conexão com o Firebase')},async del(){throw 0},async paid(){throw 0},
+  async listDes(){return[]},async setDes(){throw 0},async delDes(){throw 0},async saveTroca(){throw new Error('sem conexão com o Firebase')},async listTrocas(){return[]},async delTroca(){throw 0},async trocaFeita(){throw 0},async cartSet(){},
  async setOver(){throw 0},async delOver(){throw 0},async getFoto(){return''},async setFotos(){throw 0},async login(){throw 0},async logout(){},onAuth(f){f(false)}});
 
 /* ---------- carrinho / frete ---------- */
@@ -284,11 +313,13 @@ function setQ(code,d){const c=by[code],q=Math.max(0,Math.min(avail(c),(S.cart[co
 
 /* ---------- loja ---------- */
 function render(){
- $('#tabs').innerHTML=`<button class="tab ${S.tab=='loja'?'on':''}" onclick="go('loja')">Loja</button>`+(S.admin?`<button class="tab ${S.tab=='chk'?'on':''}" onclick="go('chk')">Checklist</button><button class="tab ${S.tab=='enc'?'on':''}" onclick="go('enc')">Encomendas${S.orders.length?' ('+S.orders.length+')':''}</button><button class="tab" onclick="DB.logout()">Sair</button><span class="sync${SYNC.e?' err':''}" id="sync">${esc(SYNC.t)}</span>`:'');
+ $('#tabs').innerHTML=`<button class="tab ${S.tab=='loja'?'on':''}" onclick="go('loja')">Loja</button><button class="tab ${S.tab=='troca'?'on':''}" onclick="go('troca')">Troca</button>`+(S.admin?`<button class="tab ${S.tab=='chk'?'on':''}" onclick="go('chk')">Checklist</button><button class="tab ${S.tab=='enc'?'on':''}" onclick="go('enc')">Encomendas${S.orders.length?' ('+S.orders.length+')':''}</button><button class="tab ${S.tab=='ptr'?'on':''}" onclick="go('ptr')">Pedidos de Troca${S.trocas.some(t=>!t.feito)?' ('+S.trocas.filter(t=>!t.feito).length+')':''}</button><button class="tab" onclick="DB.logout()">Sair</button><span class="sync${SYNC.e?' err':''}" id="sync">${esc(SYNC.t)}</span>`:'');
  $('#adm').style.display=S.admin?'none':'';
  document.body.classList.toggle('chk-mode',S.admin&&S.tab=='chk');
  if(S.admin&&S.tab=='chk'){$('#app').innerHTML='';$('#bar').innerHTML='';fitChk();return}
  if(S.tab=='enc'&&S.admin)return renderEnc();
+  if(S.tab=='ptr'&&S.admin)return renderPtr();
+  if(S.tab=='troca')return renderTroca();
  const vis=LISTV(),nEsg=vis.filter(c=>c.esg).length;
  const rars=[...new Set(vis.filter(c=>!c.old).map(c=>c.rar))].sort((a,b)=>{const i=x=>CFG.ordem.includes(x)?CFG.ordem.indexOf(x):99;return i(a)-i(b)||a.localeCompare(b)});
  if(S.f=='ESG'&&!nEsg)S.f='ALL';
@@ -362,6 +393,169 @@ async function pedir(){
  }catch(e){console.error(e);toast('Erro ao salvar o pedido. Tente de novo.');b.disabled=false;b.textContent='Pedir encomenda pelo WhatsApp'}
 }
 
+/* ---------- troca ---------- */
+/* Fluxo: 1) a pessoa marca as cartas que ela tem (da lista "que eu procuro"); 2) marca as da loja que quer; 3) envia pelo WhatsApp.
+   O pedido é salvo em trocas/ (aba admin "Pedidos de Troca") e as cartas da loja ficam reservadas. Frete não entra: é combinado à parte. */
+const sumQ=m=>Object.values(m).reduce((s,x)=>s+x,0);
+const maxDa=code=>S.des.find(x=>x.code==code)?.q||0;
+async function loadDes(){
+ S.desLd=1;
+ try{
+  const l=await DB.listDes();
+  S.des=l.map(x=>({code:x.id,nome:x.nome||x.id,rar:x.r||guessR(x.id)||'R',q:Math.max(1,x.q|0),img:x.img||'',criado:x.criado||0})).sort((a,b)=>(b.criado-a.criado)||a.code.localeCompare(b.code,undefined,{numeric:true}));
+  S.desOk=1;
+ }catch(e){console.error(e);if(!S.desOk)S.des=[]}
+ S.desLd=0;
+}
+function tImg(code,own){
+ const im0=own||S.over[code]?.img||S.fotos[code]||'',lz=!im0&&S.fidx[code],img=im0||(lz?'':`img/${code}.png`);
+ return `<img ${lz?`data-foto="${esc(code)}"`:`src="${esc(img)}"`} loading="lazy" alt="" onload="this.classList.toggle('land',this.naturalWidth>this.naturalHeight)" onerror="this.remove()">`;
+}
+function tQ(k,code,d){
+ const max=k=='da'?maxDa(code):(by[code]?avail(by[code]):0),m=S.tr[k],q=Math.max(0,Math.min(max,(m[code]||0)+d));
+ q?m[code]=q:delete m[code];SV('troca',S.tr);render();if($('#modal').innerHTML)openTroca();
+}
+function tcard(c,k){
+ const cur=S.tr[k][c.code]||0,max=k=='da'?c.q:avail(c);
+ const act=cur?`<div class="step"><button onclick="tQ('${k}','${c.code}',-1)">−</button><b>${cur}</b><button onclick="tQ('${k}','${c.code}',1)" ${cur>=max?'disabled style="opacity:.4"':''}>+</button></div>`
+  :`<button class="add" onclick="tQ('${k}','${c.code}',1)">${k=='da'?'Eu tenho':'Eu quero'}</button>`;
+ const info=k=='da'?`<span class="st">Procuro ${c.q} unidade${c.q>1?'s':''}</span>`
+  :`<span class="pr">${R$(price(c))}</span><span class="st ${max==1?'low':''}">${max==1?'Última unidade':max+' disponíveis'}</span>`;
+ return `<div class="c ${rk(c.rar)}"><div class="im"><span class="rar">${esc(c.rar)}</span>${S.admin&&k=='da'?`<button class="ed" onclick="openDes('${c.code}')">✎</button>`:''}${esc(c.code)}${tImg(c.code,k=='da'?c.img:'')}</div>
+ <div class="cb"><div class="code-line"><span class="code">${esc(c.code)}</span></div><span class="nm">${esc(c.nome)}</span>${info}${act}</div></div>`;
+}
+function renderTroca(){
+ /* tira da seleção o que não existe mais (só depois de carregar tudo, para não apagar sem querer) */
+ if(!S.ld&&S.desOk)for(const k of Object.keys(S.tr.da)){const m=maxDa(k);if(!m)delete S.tr.da[k];else if(S.tr.da[k]>m)S.tr.da[k]=m}
+ if(!S.ld)for(const k of Object.keys(S.tr.quer)){const a=by[k]?avail(by[k]):0;if(!a)delete S.tr.quer[k];else if(S.tr.quer[k]>a)S.tr.quer[k]=a}
+ SV('troca',S.tr);
+ const nDa=sumQ(S.tr.da),nQ=sumQ(S.tr.quer),q=S.tq.trim().toLowerCase(),step=S.tstep,hit=c=>!q||(c.code+' '+c.nome).toLowerCase().includes(q);
+ let body,chips='';
+ if(step=='da'){
+  const L=S.des.filter(hit);
+  body=S.desLd&&!S.desOk?'<div class="empty">Carregando…</div>':L.length?L.map(c=>tcard(c,'da')).join('')
+   :`<div class="empty"><img src="${FL.triste}" alt=""><div>${S.des.length?'Nenhuma carta por aqui.':(S.admin?'Toque em “Adicionar carta que eu procuro” para montar a lista.':'Ainda não tem cartas na lista de procura. Volte em breve!')}</div></div>`;
+ }else{
+  const pool=LISTV().filter(c=>price(c)>0&&avail(c)>0&&!c.esg&&!c.old);
+  const rars=[...new Set(pool.map(c=>c.rar))].sort((a,b)=>{const i=x=>CFG.ordem.includes(x)?CFG.ordem.indexOf(x):99;return i(a)-i(b)||a.localeCompare(b)});
+  if(S.tf!='ALL'&&!rars.includes(S.tf))S.tf='ALL';
+  chips=`<div class="chips">${['ALL',...rars].map(r=>`<button class="chip ${S.tf==r?'on':''}" onclick="S.tf='${r}';render()">${r=='ALL'?'Todas':r}</button>`).join('')}</div>`;
+  const L=pool.filter(c=>(S.tf=='ALL'||c.rar==S.tf)&&hit(c));
+  body=S.ld?'<div class="empty">Carregando…</div>':L.length?L.map(c=>tcard(c,'quer')).join(''):`<div class="empty"><img src="${FL.triste}" alt=""><div>Nenhuma carta por aqui.</div></div>`;
+ }
+ $('#app').innerHTML=`<div class="panel tools"><b>🔁 Troca de cartas</b><ol class="how"><li>Marque as cartas que <b>você tem</b> e eu procuro.</li><li>Marque as cartas da <b>loja</b> que você quer.</li><li>Envie o pedido no WhatsApp. O frete a gente combina por lá.</li></ol></div>
+ <div class="seg"><button class="sg ${step=='da'?'on':''}" onclick="S.tstep='da';render()">1 · Eu dou<small>${nDa?nDa+' carta'+(nDa>1?'s':''):'as que eu procuro'}</small></button><button class="sg ${step=='quer'?'on':''}" onclick="S.tstep='quer';render()">2 · Eu quero<small>${nQ?nQ+' carta'+(nQ>1?'s':''):'as da loja'}</small></button></div>
+ <div class="panel tools" style="margin-top:14px"><input class="search" id="tq" placeholder="Buscar por código ou personagem…" value="${esc(S.tq)}">${chips}${S.admin&&step=='da'?'<button class="btn" style="padding:11px" onclick="openDes()">＋ Adicionar carta que eu procuro</button>':''}</div>
+ <p class="hint" style="margin:10px 4px 0">${step=='da'?'Toque em <b>Eu tenho</b> nas cartas que você tem e topa me dar.':'Agora escolha as cartas da loja que você quer receber.'}</p>
+ <div class="grid" style="margin-top:8px">${body}</div>
+ ${step=='da'?`<button class="btn" style="margin-top:16px" onclick="S.tstep='quer';render();scrollTo(0,0)">Próximo: escolher as cartas da loja →</button>`:''}`;
+ const ti=$('#tq');ti.oninput=e=>{S.tq=e.target.value;const p=e.target.selectionStart;render();const x=$('#tq');x.focus();x.setSelectionRange(p,p)};
+ $('#bar').innerHTML=(nDa||nQ)?`<button onclick="openTroca()"><span>Minha troca · dou ${nDa} · quero ${nQ}</span><span>Ver →</span></button>`:'';
+}
+const stepRow=(k,code,cur,max)=>`<div class="step" style="margin:0;gap:6px"><button onclick="tQ('${k}','${code}',-1)">−</button><b>${cur}</b><button onclick="tQ('${k}','${code}',1)" ${cur>=max?'disabled style="opacity:.4"':''}>+</button></div>`;
+const trocaSel=()=>({
+ da:Object.entries(S.tr.da).map(([k,q])=>({d:S.des.find(x=>x.code==k),q})).filter(x=>x.d&&x.q>0),
+ qu:Object.entries(S.tr.quer).map(([k,q])=>({c:by[k],q})).filter(x=>x.c&&x.q>0)});
+function openTroca(){
+ const{da,qu}=trocaSel();if(!da.length&&!qu.length)return closeM();
+ const val=qu.reduce((s,x)=>s+price(x.c)*x.q,0);
+ mod(`<h2>Minha troca</h2>
+ <div class="sec" style="margin-top:0">🔁 Eu dou</div>${da.length?da.map(({d,q})=>`<div class="row"><div class="g"><b>${esc(d.nome)}</b><small>${esc(d.code)} · ${esc(d.rar)}</small></div>${stepRow('da',d.code,q,d.q)}</div>`).join(''):'<p class="hint err">Escolha pelo menos 1 carta que você tem (passo 1).</p>'}
+ <div class="sec">🎁 Eu quero</div>${qu.length?qu.map(({c,q})=>`<div class="row"><div class="g"><b>${esc(c.nome)}</b><small>${esc(c.code)} · ${esc(c.rar)} · ${R$(price(c))}</small></div>${stepRow('quer',c.code,q,avail(c))}</div>`).join(''):'<p class="hint err">Escolha pelo menos 1 carta da loja (passo 2).</p>'}
+ <div class="sum"><div class="t"><span>Valor das cartas da loja</span><span>${R$(val)}</span></div></div>
+ <label class="f">Seu nome *<input id="nm" value="${esc(D.nome)}" placeholder="Como devo te chamar?" oninput="D.nome=this.value;updTk()"></label>
+ <label class="f">WhatsApp (opcional)<input id="zp" inputmode="tel" value="${esc(D.zap)}" placeholder="(00) 90000-0000" oninput="D.zap=this.value;updTk()"></label>
+ <div id="tk"></div>`);
+ updTk();
+}
+function updTk(){
+ SV('dados',D);const el=$('#tk');if(!el)return;
+ const ok=D.nome.trim().length>1&&sumQ(S.tr.da)>0&&sumQ(S.tr.quer)>0;
+ el.innerHTML=`<p class="hint">O pedido reserva as cartas da loja para você. Frete e combinação final são pelo WhatsApp.</p>
+ <button class="btn wa" id="go" ${ok?'':'disabled'} onclick="pedirTroca()">Pedir troca pelo WhatsApp</button>
+ <button class="btn g" style="margin-top:8px" onclick="closeM()">← Escolher mais cartas</button>`;
+}
+async function pedirTroca(){
+ if(DB.offline){closeM();return toast('Sem conexão com o Firebase: não dá para enviar agora.')}
+ const b=$('#go');b.disabled=true;b.textContent='Enviando…';
+ try{
+  const{res}=await DB.load();S.res=res;const cut=[];
+  Object.keys(S.tr.quer).forEach(k=>{const a=by[k]?avail(by[k]):0;if(S.tr.quer[k]>a){cut.push(k);a?S.tr.quer[k]=a:delete S.tr.quer[k]}});
+  if(cut.length){SV('troca',S.tr);render();toast('Algumas cartas acabaram de ser reservadas por outra pessoa: '+cut.join(', '));return openTroca()}
+  const{da,qu}=trocaSel(),valor=qu.reduce((s,x)=>s+price(x.c)*x.q,0);
+  const o={tipo:'troca',nome:D.nome.trim(),zap:D.zap.trim(),feito:false,valor,
+   da:da.map(({d,q})=>({c:d.code,n:d.nome,r:d.rar,q})),
+   linhas:qu.map(({c,q})=>({c:c.code,n:c.nome,r:c.rar,q,p:price(c)})),
+   itens:Object.fromEntries(qu.map(({c,q})=>[c.code,q]))};
+  const id=await DB.saveTroca(o);S.tr={da:{},quer:{}};SV('troca',S.tr);await refresh();render();
+  const txt=`Olá! Quero fazer uma troca de cartas pelo site 🦄\n\nPedido de troca: ${id}\nNome: ${o.nome}\n\n🔁 Eu dou:\n${o.da.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\n🎁 Eu quero da loja:\n${o.linhas.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\nValor das cartas da loja: ${R$(valor)}\n\nO frete a gente combina por aqui.`;
+  mod(`<img class="fl-mod" src="${FL.feliz}" alt=""><h2>Pedido de troca enviado</h2><p class="hint">As cartas da loja ficam reservadas para você. Agora é só enviar o pedido no WhatsApp para combinarmos a troca e o frete.</p>
+  <a href="https://wa.me/${CFG.whats}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button class="btn wa">Abrir WhatsApp</button></a>
+  <button class="btn g" style="margin-top:8px" onclick="closeM()">Fechar</button>`);
+ }catch(e){console.error(e);toast('Erro ao salvar o pedido de troca. Tente de novo.');b.disabled=false;b.textContent='Pedir troca pelo WhatsApp'}
+}
+
+/* admin: lista "cartas que eu procuro" */
+function openDes(code){
+ const d=code?S.des.find(x=>x.code==code):null;
+ mod(`<h2>${d?esc(d.code):'Carta que eu procuro'}</h2>
+ ${d?'':'<label class="f">Código *<input id="dc" autocapitalize="characters" placeholder="Ex.: YH-F01-020" oninput="sugD()"></label>'}
+ <label class="f">Nome *<input id="dn" value="${esc(d?.nome||'')}" placeholder="Ex.: Rainbow Dash"></label>
+ <label class="f">Raridade<input id="dr" list="rl" value="${esc(d?.rar||'')}" placeholder="Ex.: SR" oninput="this.dataset.t=1"></label>${radl()}
+ <label class="f">Quantas eu quero<input id="dq" inputmode="numeric" value="${d?d.q:1}"></label>
+ <label class="f">Imagem (opcional)<input id="df" type="file" accept="image/*"></label>
+ ${d?.img?'<label class="hint"><input type="checkbox" id="dx"> remover imagem enviada</label>':''}
+ <button class="btn" onclick="saveDes('${code||''}')">Salvar</button>
+ <button class="btn g" style="margin-top:8px" onclick="closeM()">Cancelar</button>
+ ${d?`<button class="btn d" style="margin-top:8px" onclick="removeDes('${code}')">Remover da lista</button>`:''}`);
+}
+function sugD(){const r=$('#dr');if(r&&!r.dataset.t)r.value=guessR($('#dc').value.trim().toUpperCase())}
+async function saveDes(code){
+ const cd=code||$('#dc').value.trim().toUpperCase(),nome=$('#dn').value.trim(),rar=$('#dr').value.trim().toUpperCase()||guessR(cd)||'R',q=parseInt($('#dq').value,10);
+ if(!/^(?!\.+$)[A-Z0-9._-]{2,40}$/.test(cd))return toast('Código inválido: use só letras, números, - . _ (sem espaços)');
+ if(!code&&S.des.some(x=>x.code==cd))return toast('Essa carta já está na lista. Use o ✎ nela para editar.');
+ if(!nome)return toast('Digite o nome da carta');
+ if(!Number.isInteger(q)||q<1)return toast('Quantidade inválida');
+ const d={nome,r:rar,q};if(!code)d.criado=Date.now();
+ try{
+  const f=$('#df').files[0];
+  if(f){try{d.img=await shrink(f,300)}catch{return toast('Não consegui ler essa imagem. Use JPG ou PNG.')}}
+  else if($('#dx')?.checked)d.img='';
+  await DB.setDes(cd,d);await loadDes();closeM();render();toast('Salvo ✓');
+ }catch(e){fail(e)}
+}
+async function removeDes(code){
+ if(!confirm('Remover '+code+' da lista de cartas que você procura?'))return;
+ try{await DB.delDes(code);await loadDes();closeM();render();toast('Carta removida da lista')}catch(e){fail(e)}
+}
+
+/* admin: aba "Pedidos de Troca" */
+function renderPtr(){
+ $('#bar').innerHTML='';
+ const T=S.trocas,pend=T.filter(t=>!t.feito).length;
+ $('#app').innerHTML=`<div class="panel tools"><b>${T.length} pedido${T.length==1?'':'s'} de troca</b><span class="hint" style="margin:0">Aguardando: ${pend} · Concluídos: ${T.length-pend}</span></div>
+ ${T.map(t=>`<div class="panel o"><div class="oh"><div><b>${esc(t.nome)}</b> <span class="tag ${t.feito?'p':''}">${t.feito?'Concluída':'Aguardando · há '+ago(t.criado)}</span><div class="hint">#${esc(t.id)}${t.zap?' · '+esc(t.zap):''}</div></div>
+ <div style="display:flex;gap:6px">${t.feito?'':`<button class="ok" onclick="feita('${t.id}')">Concluída ✓</button>`}<button class="x" title="${t.feito?'Apagar pedido':'Cancelar e liberar cartas'}" onclick="cancelTroca('${t.id}')">✕</button></div></div>
+ <div class="ol"><b class="sec2">🔁 Você recebe</b>${(t.da||[]).map(l=>`${esc(l.c)} · ${esc(l.n)} (${esc(l.r)}) ×${l.q}`).join('<br>')}
+ <b class="sec2">🎁 Você entrega</b>${(t.linhas||[]).map(l=>`${esc(l.c)} · ${esc(l.n)} (${esc(l.r)}) ×${l.q} — ${R$(l.p*l.q)}`).join('<br>')}</div>
+ <span class="hint">Valor das cartas da loja: ${R$(t.valor||0)}</span>${t.zap?` · <a class="hint" href="https://wa.me/55${t.zap.replace(/\D/g,'')}" target="_blank">chamar cliente</a>`:''}</div>`).join('')||'<div class="empty">Nenhum pedido de troca ainda.</div>'}`;
+}
+async function feita(id){
+ const t=S.trocas.find(x=>x.id==id);if(!t)return;
+ if(!confirm('Marcar como concluída?\n\nAs cartas que você entrega saem do estoque da loja e as que você recebe entram na sua coleção.'))return;
+ const ok=await baixa({id,itens:t.itens||{},linhas:t.linhas||[],recebe:Object.fromEntries((t.da||[]).map(l=>[l.c,l.q]))},'Troca concluída ✓ Estoque e coleção atualizados');
+ if(!ok)return;
+ try{await DB.trocaFeita(id)}catch(e){fail(e)}
+ /* o que você recebeu sai da lista "que eu procuro" */
+ try{await loadDes();for(const l of t.da||[]){const d=S.des.find(x=>x.code==l.c);if(!d)continue;const n=d.q-l.q;if(n>0)await DB.setDes(d.code,{q:n});else await DB.delDes(d.code)}await loadDes()}catch(e){console.error(e)}
+ await refresh();await loadOrders();render();
+}
+async function cancelTroca(id){
+ const t=S.trocas.find(x=>x.id==id);
+ if(!confirm(t?.feito?'Apagar este pedido concluído da lista?':'Cancelar este pedido de troca e devolver as cartas ao estoque?'))return;
+ try{await DB.delTroca(id);await refresh();await loadOrders();render()}catch(e){fail(e)}
+}
+
 /* ---------- visualizar pedido (link do cliente) ---------- */
 async function showOrder(id){
  const o=await DB.get(id).catch(()=>null);
@@ -388,23 +582,24 @@ async function pago(id){
  const o=S.orders.find(x=>x.id==id);
  if(o&&Object.keys(o.itens||{}).length)await baixa(o);
  await refresh();await loadOrders();renderEnc()}
-async function baixa(o){
+async function baixa(o,msg){
  try{
   const c0=COL.data||await DB.getCol();
   if(!c0)return toast('Abra a aba Checklist uma vez antes, para importar sua coleção.');
   const ow={...c0.owned},ac={...(c0.acquiredAt||{})};
-  for(const[k,q]of Object.entries(o.itens)){const n=(ow[k]||0)-q;if(n>0)ow[k]=n;else{delete ow[k];delete ac[k]}}
+  for(const[k,q]of Object.entries(o.itens||{})){const n=(ow[k]||0)-q;if(n>0)ow[k]=n;else{delete ow[k];delete ac[k]}}
+   for(const[k,q]of Object.entries(o.recebe||{})){if(!ow[k])ac[k]=Date.now();ow[k]=(ow[k]||0)+q}
   const c={...c0,owned:ow,acquiredAt:ac,updatedAt:Date.now()};
   const vit={};for(const[k,q]of Object.entries(ow)){const r=q-CFG.guardar,p=S.vit?.[k];if(r>0&&p)vit[k]={...p,q:r}}
   const esg={...(S.esg||{})};
-  for(const k of Object.keys(o.itens)){if(vit[k])delete esg[k];else{const l=(o.linhas||[]).find(x=>x.c==k)||{},p=S.vit?.[k]||{};esg[k]={n:p.n||l.n||k,r:p.r||l.r||'',t:Date.now()}}}
+  for(const k of Object.keys(o.itens||{})){if(vit[k])delete esg[k];else{const l=(o.linhas||[]).find(x=>x.c==k)||{},p=S.vit?.[k]||{};esg[k]={n:p.n||l.n||k,r:p.r||l.r||'',t:Date.now()}}}
   await DB.saveCol(c,vit,o.id,esg);COL.data=c;S.vit=vit;S.esg=esg;build();
   if(chkFrame&&chkReady)chkFrame.contentWindow.postMessage({mlp:'chk-load',payload:{owned:ow,acquiredAt:ac,updatedAt:c.updatedAt},prices:c.prices||null},'*');
-  toast('Pago ✓ Cartas descontadas do checklist e marcadas como esgotadas na loja');
+  toast(msg||'Pago ✓ Cartas descontadas do checklist e marcadas como esgotadas na loja');return true;
  }catch(e){fail(e)}
 }
 async function cancel(id){if(!confirm('Cancelar esta encomenda e devolver as cartas ao estoque?'))return;await DB.del(id);await refresh();await loadOrders();render()}
-async function loadOrders(){if(S.admin)S.orders=await DB.list().catch(()=>[])}
+async function loadOrders(){if(S.admin){S.orders=await DB.list().catch(()=>[]);S.trocas=await DB.listTrocas().catch(()=>[])}}
 const radl=()=>`<datalist id="rl">${[...new Set([...CFG.ordem,...Object.keys(CFG.preco),...LIST.map(c=>c.rar)])].map(r=>`<option value="${esc(r)}">`).join('')}</datalist>`;
 function editCard(code){
  const c=by[code],o=S.over[code]||{},r=S.res[code]||0;
@@ -457,10 +652,10 @@ async function delCard(code){
   await refresh();closeM();render();toast('Carta removida');
  }catch(e){fail(e)}
 }
-async function shrink(f){
+async function shrink(f,mw){
  let im;
  try{im=await createImageBitmap(f)}catch{im=await new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>no(new Error('img'));i.src=u})}
- const w=Math.min(420,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);
+ const w=Math.min(mw||420,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
 async function saveCard(code){
  const p=num($('#ep').value),q=$('#eq')?parseInt($('#eq').value,10):null,nome=$('#en').value.trim(),rar=$('#er2').value.trim().toUpperCase(),d={};
@@ -590,7 +785,7 @@ async function saveFotos(items){
 /* ---------- init ---------- */
 async function refresh(){const wf=!S.fidxT||Date.now()-S.fidxT>6e5;const{over,res,vit,esg,cc,fidx}=await DB.load(wf);if(fidx){S.fidx=fidx;S.fidxT=Date.now()}S.over=over||{};S.res=res||{};S.vit=vit;S.esg=esg||{};S.cc=cc||{};build();
  Object.keys(S.cart).forEach(k=>{const c=by[k];if(!c)return delete S.cart[k];const a=avail(c);if(S.cart[k]>a)a?S.cart[k]=a:delete S.cart[k]});save()}
-Object.assign(window,{bulk,S,DB:null,render,setQ,openCart,openCheckout,pedir,closeM,editCard,saveCard,openNew,saveNew,delCard,sugR,updCk,pago,cancel,doLogin,D,go:t=>{S.tab=t;if(t=='chk'){mountChk();sendIdx()}render()}});
+Object.assign(window,{bulk,S,DB:null,render,setQ,openCart,openCheckout,pedir,closeM,editCard,saveCard,openNew,saveNew,delCard,sugR,updCk,pago,cancel,doLogin,D,tQ,openTroca,updTk,pedirTroca,openDes,saveDes,removeDes,sugD,feita,cancelTroca,go:t=>{S.tab=t;if(t=='chk'){mountChk();sendIdx()}const p=t=='troca'?loadDes():t=='ptr'?loadOrders():null;render();if(p)p.then(()=>{if(S.tab==t)render()})}});
 build();
 $('#adm').onclick=e=>{e.preventDefault();login()};
 let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
@@ -604,10 +799,10 @@ setTimeout(()=>{if(S.ld){S.ld=false;try{render()}catch(e){console.error(e)}}},90
 (async()=>{
  try{DB=await initDB()}catch(e){console.error(e);DB=offlineDB()}window.DB=DB;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- DB.onAuth(async a=>{S.admin=a;if(!a){unmountChk();S.tab='loja'}await loadOrders();render()});
+ DB.onAuth(async a=>{S.admin=a;if(!a){unmountChk();if(['chk','enc','ptr'].includes(S.tab))S.tab='loja'}await loadOrders();render()});
  try{await refresh()}catch(e){console.error(e);toast('Não consegui carregar o estoque.')}
  S.ld=false;render();
  const h=()=>{const m=location.hash.match(/pedido=([\w-]+)/);if(m)showOrder(m[1])};h();addEventListener('hashchange',h);
- setInterval(async()=>{if(!$('#modal').innerHTML&&document.visibilityState=='visible'){await refresh().catch(()=>0);render()}},60000);
+ setInterval(async()=>{if(!$('#modal').innerHTML&&document.visibilityState=='visible'){await refresh().catch(()=>0);if(S.tab=='troca')await loadDes();render()}},60000);
 })();
 </script></body></html>
