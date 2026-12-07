@@ -494,7 +494,7 @@ async function pedirTroca(){
    linhas:qu.map(({c,q})=>({c:c.code,n:c.nome,r:c.rar,q,p:price(c)})),
    itens:Object.fromEntries(qu.map(({c,q})=>[c.code,q]))};
   const id=await DB.saveTroca(o);S.tr={da:{},quer:{}};SV('troca',S.tr);await refresh();render();
-  const txt=`Olá! Quero fazer uma troca de cartas pelo site 🦄\n\nPedido de troca: ${id}\nNome: ${o.nome}\n\n🔁 Eu dou:\n${o.da.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\n🎁 Eu quero da loja:\n${o.linhas.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\nValor das cartas da loja: ${R$(valor)}\n\nO frete a gente combina por aqui.`;
+  const txt=`Olá! Quero fazer uma troca de cartas pelo site 🦄\n\nPedido de troca: ${id}\nNome: ${o.nome}\n\n🔁 Eu dou:\n${o.da.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\n🎁 Eu quero da loja:\n${o.linhas.map(l=>`• ${l.c} (${l.r}) ${l.n} x${l.q}`).join('\n')}\n\nValor das cartas da loja: ${R$(valor)}\n\n`;
   mod(`<img class="fl-mod" src="${FL.feliz}" alt=""><h2>Pedido de troca enviado</h2><p class="hint">As cartas da loja ficam reservadas para você. Agora é só enviar o pedido no WhatsApp para combinarmos a troca e o frete.</p>
   <a href="https://wa.me/${CFG.whats}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button class="btn wa">Abrir WhatsApp</button></a>
   <button class="btn g" style="margin-top:8px" onclick="closeM()">Fechar</button>`);
